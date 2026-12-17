@@ -2,11 +2,11 @@ import {readFileSync} from "node:fs";
 import {describe, expect, it} from "vitest";
 
 function readSource() {
-    return readFileSync("src/dev/monaco/MonacoMarkdownPlugin.js", "utf8");
+    return readFileSync("playground/monaco/MonacoMarkdownPlugin.js", "utf8");
 }
 
 function readCss() {
-    return readFileSync("src/dev/monaco/monacoMarkdownPlugin.css", "utf8");
+    return readFileSync("playground/monaco/monacoMarkdownPlugin.css", "utf8");
 }
 
 describe("MonacoMarkdownPlugin theme", () => {

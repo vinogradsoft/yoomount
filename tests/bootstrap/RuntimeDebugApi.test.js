@@ -1697,7 +1697,7 @@ describe("RuntimeDebugApi", () => {
 
     it("syncs the grouped runtime namespace against the bootstrap debug root", () => {
         let target = {
-            __CH_BOOTSTRAP_DEBUG__: {}
+            __YM_BOOTSTRAP_DEBUG__: {}
         };
         let frame = new DebugComponent({
             name: "Frame",
@@ -1732,10 +1732,10 @@ describe("RuntimeDebugApi", () => {
         };
 
         syncRuntimeDebugApi(target, () => runtime);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeTruthy();
-        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getRuntime()).toBe(runtime);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getBus()).toBe(runtime.bus);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows()).toEqual([expect.objectContaining({
+        expect(target.__YM_BOOTSTRAP_DEBUG__.runtime).toBeTruthy();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.runtime.getRuntime()).toBe(runtime);
+        expect(target.__YM_BOOTSTRAP_DEBUG__.runtime.getBus()).toBe(runtime.bus);
+        expect(target.__YM_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows()).toEqual([expect.objectContaining({
             path: "frame",
             configName: "Frame",
             pluginId: "RootFrame",
@@ -1744,7 +1744,7 @@ describe("RuntimeDebugApi", () => {
         })]);
 
         syncRuntimeDebugApi(target, () => null);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeUndefined();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.runtime).toBeUndefined();
     });
 
 });

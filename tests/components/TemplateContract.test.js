@@ -37,8 +37,8 @@ let ThemeManager;
 
 beforeAll(async () => {
     vi.resetModules();
-    vi.unmock("../../src/components/ui/TabUI.js");
-    vi.unmock("../../src/components/ui/TabContainerUI.js");
+    vi.doUnmock("../../src/components/ui/TabUI.js");
+    vi.doUnmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
@@ -119,7 +119,7 @@ function expectNoLegacyClassNamespace(component) {
     let elements = [root].concat(Array.from(root.querySelectorAll("*")));
     let legacyClassNames = elements
         .flatMap((element) => Array.from(element.classList))
-        .filter((className) => className.startsWith("cmln-"));
+        .filter((className) => className.startsWith("ym-"));
 
     expect(legacyClassNames).toEqual([]);
 }

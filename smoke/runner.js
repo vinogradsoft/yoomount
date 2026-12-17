@@ -17,7 +17,7 @@
         let params = new URLSearchParams(window.location.search);
         let scenario = params.get('scenario');
         let suite = params.get('suite');
-        let suites = window.__CH_SMOKE_SUITES__ || {};
+        let suites = window.__YM_SMOKE_SUITES__ || {};
         let names;
 
         if (scenario) {
@@ -25,7 +25,7 @@
         } else if (suite) {
             names = Array.isArray(suites[suite]) ? suites[suite].slice() : [];
         } else {
-            names = Array.isArray(window.__CH_SMOKE_DEFAULT_SUITE__) ? window.__CH_SMOKE_DEFAULT_SUITE__.slice() : [];
+            names = Array.isArray(window.__YM_SMOKE_DEFAULT_SUITE__) ? window.__YM_SMOKE_DEFAULT_SUITE__.slice() : [];
         }
 
         return {
@@ -36,7 +36,7 @@
     }
 
     async function runScenario(name) {
-        let scenarios = window.__CH_SMOKE_SCENARIOS__ || {};
+        let scenarios = window.__YM_SMOKE_SCENARIOS__ || {};
         let fn = scenarios[name];
         if (typeof fn !== 'function') {
             throw new Error('Unknown scenario "' + name + '"');
@@ -66,7 +66,7 @@
             reportNode.textContent = safeStringify(result);
         }
 
-        window.__CH_SMOKE_RESULT__ = result;
+        window.__YM_SMOKE_RESULT__ = result;
     }
 
     async function main() {

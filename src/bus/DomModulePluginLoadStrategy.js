@@ -98,7 +98,7 @@ export default class DomModulePluginLoadStrategy {
         }
 
         let url = new URL(src, document.baseURI);
-        url.searchParams.set('__ch_module_reload__', String(Date.now()));
+        url.searchParams.set('__ym_module_reload__', String(Date.now()));
         return {
             descriptor: Object.assign({}, descriptor, {src: url.toString()}),
             revokeUrl: null

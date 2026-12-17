@@ -1,112 +1,70 @@
 # Yoomount
 
-Yoomount is a browser runtime for building visual editor shells from reusable
-MVC-style components, runtime plugins, message rooms and declarative layout
-configuration.
+Библиотека на JavaScript для редакторов, которые работают в браузере. Вкладки, разделители, панели и перетаскивание уже есть в Yoomount. Вы решаете, что открывать в каждой вкладке и как инструменты будут работать вместе.
 
-The platform is intentionally generic: a `TabbedPane`, `Palettes`, `DockArea`,
-`SplitPane`, `ExternalPluginHost`, `Table`, `Tree`, `List`, `Slider`,
-`ProgressBar`, `ColorPicker` or any custom component can appear multiple times
-in one runtime. Components communicate through routed messages and rooms instead
-of relying on global singleton identity.
+[Первый редактор](docs/getting-started.md) · [Примеры](examples/README.md) · [Компоненты](docs/components/README.md) · [Справочник](docs/reference/api.md)
 
-## Public Runtime Surface
+![В редакторе афиши слева открыт макет выставки «Орбиты», справа видны свойства выбранного заголовка](docs/assets/editor.png)
 
-The package surface is narrow by design:
+На снимке работает [редактор афиши](examples/layout/). Нажмите на планету, замените `coral` на `mint` в поле «Цвет» и нажмите **Set**. Планета изменит цвет. Панель свойств и холст обмениваются сообщениями, поэтому их можно перемещать независимо друг от друга.
 
-- `dist/yoomount.js` is the browser runtime bundle.
-- `dist/queue-worker.js` is the default queue transport worker asset.
-- `Yoomount.*` is the browser API exposed by the bundle:
-  - `Yoomount.app`
-  - `Yoomount.bootstrap`
-  - `Yoomount.bus`
-  - `Yoomount.components`
-  - `Yoomount.planning`
-  - `Yoomount.theme`
-- `src/*`, `tests/*`, `smoke/*`, `scripts/*`, `docs/work/*`, `src/dev/*`,
-  `src/dev-local.js` and `dist/dev-*` are not package API.
+## Посмотреть в браузере
 
-Use source imports only while developing this repository. Downstream projects
-should consume the built runtime bundle.
+В корне репозитория выполните две команды. Для разработки подойдёт Node.js 22.22.2+ в ветке 22 или 24.15+ в ветке 24, с npm.
 
-## Install/Consume Shape
+```sh
+npm ci
+npm run dev
+```
 
-The expected downstream shape is:
+Откройте адрес из терминала, обычно [localhost:8080](http://localhost:8080/). В каталоге шесть примеров. Отдельный [стенд IDE](playground/README.md) проверяет перенос и разделение вкладок с Monaco.
+
+## Добавить в свою страницу
+
+Выполните `npm run build` и скопируйте `dist/yoomount.js` и `dist/yoomount.css` в папку `dist` вашего сайта. Рядом с папкой сохраните этот файл как `index.html` и откройте страницу через локальный HTTP-сервер.
 
 ```html
-<script src="/node_modules/yoomount/dist/yoomount.js"></script>
-<script>
-  const {app, components, bus, theme} = window.Yoomount;
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Моя записная книжка</title>
+<link rel="stylesheet" href="./dist/yoomount.css">
+<body>
+<script src="./dist/yoomount.js"></script>
+<script type="module">
+    const tabs = {
+        component: "TabbedPane",
+        role: "center",
+        runtime: {
+            pluginId: "Notebook",
+            instanceId: "notebook",
+            transport: {accept: {
+                TABBED_PANE_SELECT_TAB: {family: "command"},
+                TABBED_PANE_CLOSE_TAB: {family: "command"},
+                TABBED_PANE_MOVE_TAB: {family: "command"}
+            }}
+        },
+        state: {
+            activeContextId: "draft",
+            contexts: [
+                {contextId: "draft", title: "Черновик"},
+                {contextId: "notes", title: "Заметки"}
+            ]
+        }
+    };
+    await Yoomount.app.startYoomountApp({layout: {children: [tabs]}});
 </script>
+</body>
+</html>
 ```
 
-The queue worker path is usually passed through runtime/bootstrap config:
+Появятся две пустые вкладки. Переключитесь на «Заметки» и перетащите их влево. В [следующем шаге](docs/getting-started.md) добавим на вкладки содержимое.
 
-```js
-{
-  queueTransport: "node_modules/yoomount/dist/queue-worker.js"
-}
-```
+## Что можно собрать
 
-## Commands
+- [Редактор с панелью свойств](docs/guides/poster.md). Разделите окно на две части и свяжите выбор на холсте с инспектором.
+- [Плагин со счётчиком слов](docs/guides/plugins.md). Подключите свой интерфейс и сохраните текст при повторном подключении.
+- [Собственный компонент](docs/guides/components.md). Добавьте ползунку масштаба кнопку сброса.
+- [Свою тему](docs/guides/themes.md). Измените оформление и разметку индикатора.
 
-```bash
-npm install
-npm run build
-npm run smoke:package
-npm test
-```
-
-Important commands:
-
-- `npm run build` builds the reusable core only: `yoomount` and `queue-worker`.
-- `npm run build:dev` builds core plus explicit dev/reference bundles.
-- `npm run dev` starts the local dev/reference server.
-- `npm run smoke:package` builds, packs, installs into a temporary consumer and
-  loads `dist/yoomount.js` from `node_modules/yoomount` in headless Chrome.
-- `npm run smoke:external` checks the external wrapper authoring baseline.
-- `npm run smoke:markdown` checks the desktop markdown/Monaco reference.
-- `npm run smoke:dnd` checks the current DnD acceptance baseline.
-
-Webpack size warnings for `dist/yoomount.js` are currently expected. They are a
-tracking signal, not a build failure.
-
-## Dev And Reference Code
-
-`src/dev/*`, Monaco wrappers and local dev bootstrap files are reference code for
-validating integration scenarios. They are not platform core and must not become
-runtime dependencies.
-
-External UI frameworks such as React, Vue, Monaco or React Flow should live in
-external plugin bundles or dev/reference entries. The core runtime stays
-framework-agnostic.
-
-Tracked examples live under:
-
-- `examples/env`
-- `examples/plugins`
-
-Local-only files such as `src/dev-local.js`, `index.html`, `dist/*` and
-`docs/work/*` are intentionally ignored.
-
-## Architecture Docs
-
-- [Platform runtime](docs/platform-runtime.md)
-- [Component architecture](docs/component-architecture.md)
-- [Component authoring](docs/component-authoring.md)
-- [Template contract](docs/template-contract.md)
-- [DnD contract](docs/dnd-contract.md)
-- [North-star roadmap](docs/ru/north-star-roadmap.md)
-
-## Current Baseline
-
-Before treating a change as ready, run at least:
-
-```bash
-npm test
-npm run build
-npm run smoke:package
-```
-
-For DnD or real browser interaction changes, also run the relevant smoke command
-from `package.json`.
+[Вся документация](docs/README.md) · [Разработка библиотеки](CONTRIBUTING.md) · [История изменений](CHANGELOG.md) · [Лицензия ISC](LICENSE)

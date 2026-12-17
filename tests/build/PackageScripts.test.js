@@ -9,7 +9,8 @@ describe("package scripts", () => {
     it("keeps the production build core-only and exposes dev/reference build explicitly", () => {
         expect(packageJson.scripts["build"]).toBe("webpack --mode production");
         expect(packageJson.scripts["build:dev"]).toBe("webpack --mode production --env target=dev");
-        expect(packageJson.scripts["dev"]).toBe("webpack serve --mode development --env target=dev");
+        expect(packageJson.scripts["dev"]).toBe("webpack serve --mode development --env target=examples");
+        expect(packageJson.scripts["dev:ide"]).toContain("--env target=ide");
         expect(packageJson.scripts["smoke:package"]).toBe("node scripts/run-package-consumer-smoke.js");
     });
 

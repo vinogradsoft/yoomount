@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Выставка «Орбиты»</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; color: #112f32; background: #f8f3df; font-family: Arial, sans-serif }
+  main { position: relative; min-height: 100vh; overflow: hidden; padding: 5vw 6vw; display: flex; flex-direction: column; justify-content: space-between }
+  h1 { position: relative; width: fit-content; font-size: 14.5vw; font-weight: 500; letter-spacing: -.09em; margin: 4vw 0; line-height: 1.07 }
+  p { font-size: clamp(14px, 2.3vw, 32px); letter-spacing: -.03em; margin: 0; line-height: 1.25; font-weight: 500; position: relative; width: fit-content }
+  .label { font: 600 clamp(10px, 1.45vw, 20px) monospace; letter-spacing: .14em; text-transform: uppercase }
+  .planet { border-radius: 50%; width: 51vw; height: 51vw; position: absolute; right: -2vw; bottom: -11vw;
+    background: repeating-linear-gradient(0deg,transparent 0 1.35vw,#f8f3df 1.35vw 1.72vw), currentColor; transform: rotate(-27deg) }
+  .orbit { border: 1.3px solid #143434; width: 79vw; height: 24vw; position: absolute; bottom: 1vw; right: -15vw; border-radius: 50%; transform: rotate(-26deg); pointer-events: none }
+  .orbit:after { content: ""; position: absolute; left: 11vw; top: 1.4vw; width: 3.6vw; height: 3.6vw; border-radius: 50%; background: #143434 }
+  footer { display: grid; gap: 4vw; margin-top: 7vw }
+  [data-tone="coral"] { color: #ef5134 }
+  [data-tone="mint"] { color: #118d78 }
+  [data-tone="ink"] { color: #112f32 }
+  [data-ym-node-id] { cursor: pointer }
+  [data-ym-node-id]:hover { outline: 1px dashed currentColor; outline-offset: 3px }
+</style>
+<main>
+    <div class="planet" data-ym-node-id="planet" data-tone="coral" title="Планета"></div>
+    <div class="orbit"></div>
+    <div>
+        <p class="label" data-ym-node-id="label" data-tone="ink">Музей графики &nbsp; / &nbsp; Зал 02</p>
+        <h1 data-ym-node-id="headline" data-tone="ink" title="Название выставки">Орбиты</h1>
+        <p data-ym-node-id="subtitle" data-tone="ink">Выставка<br>кинетического искусства</p>
+    </div>
+    <footer>
+        <p data-ym-node-id="date" data-tone="ink">12 июня —<br>24 августа</p>
+        <p class="label" data-ym-node-id="hours" data-tone="ink">11:00 — 20:00</p>
+    </footer>
+</main>
+</html>

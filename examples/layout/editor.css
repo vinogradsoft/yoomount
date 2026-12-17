@@ -1,0 +1,38 @@
+body {
+  --bg-body: #1c202b;
+  --bg-editor: #282e3c;
+  --bg-tab-active: #343a49;
+  --text: #d6dbe3;
+  --text-grey: #a6afc1;
+  --bg-input: #1c202b;
+  --border: #464d60;
+  --accent: #3374ed;
+  --bg-main-accent: transparent;
+  font-family: system-ui, sans-serif;
+}
+header, header a { display: flex; align-items: center; gap: 10px; color: #fff }
+header { padding: 0 20px; height: 60px; border-bottom: 1px solid var(--border) }
+header a { font-size: 17px; font-weight: 650; text-decoration: none }
+header span { border-left: 1px solid var(--border); padding-left: 20px; margin-left: 10px; color: #c6ccdb }
+header i { font: bold 18px/28px system-ui; background: #a4efd3; color: #192a31; text-align: center; width: 28px; border-radius: 8px }
+header button { font: inherit; padding: 7px 12px; color: var(--text); background: none; border: 1px solid var(--border); border-radius: 5px; margin-left: auto; cursor: pointer }
+header button:hover { background: var(--bg-tab-active) }
+.studio-page__frame { min-height: 0; height: calc(100vh - 60px); padding: 10px 12px 14px }
+.studio-html-selection-inspector { padding: 10px; background: #282e3c; border-radius: 8px }
+.studio-html-selection-inspector__content { gap: 18px }
+.studio-html-selection-inspector__summary { font-size: 16px; padding: 6px 0 16px; border-bottom: 1px solid var(--border) }
+.studio-html-selection-inspector__patch-controls, .studio-html-selection-inspector__fields { gap: 12px }
+.studio-html-selection-inspector__patch-input { height: 32px; padding: 4px 8px; font-size: 13px }
+.studio-html-selection-inspector__patch-label, .studio-html-selection-inspector__field { font-size: 12px }
+.studio-html-selection-inspector__patch-apply { height: 30px; background: #a4efd3; color: #132c2b; font: 600 13px system-ui; margin-top: 5px }
+.studio-html-selection-inspector__fields { border-top: 1px solid var(--border); padding-top: 16px }
+.studio-html-selection-inspector [hidden] { display: none }
+@media (max-width: 600px) { header span {display:none} }
+
+.studio-html-selection-inspector__patch::after {
+  content: "Цвета афиши — ink, coral, mint";
+  color: var(--text-grey);
+  font-size: 12px;
+}
+.studio-html-selection-inspector__field:last-child { display:none }
+.studio-tabbed-pane { background: #282e3c }

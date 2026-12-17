@@ -1,0 +1,6 @@
+body { --bg-body: #181d29; font: 16px system-ui }
+.meter { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin: auto; width: min(28rem, 84vw) }
+.meter > div { grid-column: 1 / -1; background: #3a4258; border-radius: 9px; overflow: hidden }
+.meter > div > div { height: 12px; background: #a4efd3; transition: width .2s ease }
+button { position: absolute; top: calc(50% + 60px); left: 50%; transform: translateX(-50%); background: #a4efd3;
+  border: 0; font: inherit; padding: 12px 24px; border-radius: 8px; cursor: pointer }

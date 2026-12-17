@@ -41,7 +41,7 @@ function createSelectionDescriptor(nodeId = "features") {
             path: ["hero"]
         },
         viewportId: "desktop-preview",
-        resourceUri: "page://studio/home"
+        resourceUri: "page://workbench/home"
     };
 }
 
@@ -69,7 +69,7 @@ describe("HtmlSelectionInspector", () => {
         expect(root.getAttribute("data-ym-selected-node-id")).toBe("features");
         expect(root.querySelector('[data-ym-role="html-selection-inspector-summary"]').textContent)
             .toBe("<section> #features");
-        expect(root.textContent).toContain("page://studio/home");
+        expect(root.textContent).toContain("page://workbench/home");
         expect(root.textContent).toContain("Feature A Feature B");
         expect(root.querySelector('[data-ym-role="html-selection-inspector-patch"]').hidden).toBe(true);
 

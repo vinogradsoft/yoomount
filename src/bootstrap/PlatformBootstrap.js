@@ -717,7 +717,7 @@ export default class PlatformBootstrap {
 
     exposeDebugBus(bus) {
         if (typeof globalThis !== "undefined") {
-            globalThis.__CH_DEBUG_BUS__ = bus;
+            globalThis.__YM_DEBUG_BUS__ = bus;
         }
     }
 

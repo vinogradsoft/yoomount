@@ -45,7 +45,7 @@ function getStoredLog(key) {
 }
 
 afterEach(() => {
-    delete globalThis.__CH_BUS_RECORDER__;
+    delete globalThis.__YM_BUS_RECORDER__;
     delete globalThis.__TEST_BUS_RECORDER_LOG__;
     delete globalThis.__TEST_BUS_RECORDER_CONTRIBUTIONS__;
     delete globalThis.__TEST_BUS_RECORDER_LOG_CUSTOM__;
@@ -174,7 +174,7 @@ describe("BusRecorder", () => {
     });
 
     it("ignores legacy global recorder config when no explicit recorder context is provided", () => {
-        globalThis.__CH_BUS_RECORDER__ = {
+        globalThis.__YM_BUS_RECORDER__ = {
             enabled: true,
             mode: BUS_RECORDER_MODES.MACRO_RECORD,
             allow: ["LEGACY_GLOBAL"]
@@ -184,7 +184,7 @@ describe("BusRecorder", () => {
             id: "legacy-global"
         }));
 
-        expect(getStoredLog("__CH_BUS_RECORDER_LOG__")).toEqual([]);
+        expect(getStoredLog("__YM_BUS_RECORDER_LOG__")).toEqual([]);
     });
 
     it("reports skipped recorder decisions through an explicit debug hook", () => {

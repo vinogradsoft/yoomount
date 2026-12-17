@@ -12,31 +12,16 @@ const expectedPublishedFiles = [
     "dist/yoomount.js",
     "dist/yoomount.js.LICENSE.txt",
     "dist/queue-worker.js",
+    "dist/yoomount.css",
     "README.md",
-    "docs/component-architecture.md",
-    "docs/component-authoring.md",
-    "docs/dnd-contract.md",
-    "docs/platform-runtime.md",
-    "docs/template-contract.md",
-    "docs/ru/north-star-roadmap.md",
-    "examples/env/studio.json",
-    "examples/env/starter.json",
-    "examples/plugins/plug.js",
-    "examples/plugins/plug.manifest.js",
-    "examples/plugins/plug2.js",
-    "examples/plugins/plug2.manifest.js",
-    "examples/plugins/plugVis.js",
-    "examples/plugins/plugVis.manifest.js",
-    "examples/plugins/plugVis_1.js",
-    "examples/plugins/plugVis_1.manifest.js",
-    "examples/plugins/plugVis_2.js",
-    "examples/plugins/plugVis_2.manifest.js"
+    "LICENSE"
 ];
 
 const generatedDistFiles = new Set([
     "dist/yoomount.js",
     "dist/yoomount.js.LICENSE.txt",
-    "dist/queue-worker.js"
+    "dist/queue-worker.js",
+    "dist/yoomount.css"
 ]);
 
 function toRepositoryPath(value) {
@@ -72,12 +57,14 @@ describe("package public surface", () => {
                 browser: "./dist/yoomount.js",
                 default: "./dist/yoomount.js"
             },
-            "./package.json": "./package.json"
+            "./package.json": "./package.json",
+            "./yoomount.css": "./dist/yoomount.css",
+            "./queue-worker.js": "./dist/queue-worker.js"
         });
         expect(packageJson.sideEffects).toBe(true);
     });
 
-    it("publishes a narrow runtime/docs/examples allowlist", () => {
+    it("publishes the runtime, styles, worker, readme and license", () => {
         expect(packageJson.files).toEqual(expectedPublishedFiles);
         expect(packageJson.files.filter(isForbiddenPublishedPath)).toEqual([]);
         expect(packageJson.files).not.toContain("src/public/components.js");

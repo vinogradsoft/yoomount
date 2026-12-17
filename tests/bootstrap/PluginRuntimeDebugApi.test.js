@@ -879,7 +879,7 @@ describe("PluginRuntimeDebugApi", () => {
 
     it("syncs the grouped plugins namespace against the bootstrap debug root", () => {
         let target = {
-            __CH_BOOTSTRAP_DEBUG__: {}
+            __YM_BOOTSTRAP_DEBUG__: {}
         };
         let runtime = {
             bus: {
@@ -920,11 +920,11 @@ describe("PluginRuntimeDebugApi", () => {
         };
 
         syncPluginRuntimeDebugApi(target, () => runtime);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.plugins).toBeTruthy();
-        expect(target.__CH_BOOTSTRAP_DEBUG__.plugins.getRuntime()).toBe(runtime);
+        expect(target.__YM_BOOTSTRAP_DEBUG__.plugins).toBeTruthy();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.plugins.getRuntime()).toBe(runtime);
 
         syncPluginRuntimeDebugApi(target, () => null);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.plugins).toBeUndefined();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.plugins).toBeUndefined();
     });
 
 });

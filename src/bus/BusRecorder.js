@@ -134,13 +134,13 @@ function getLog(cfg, context = {}) {
 }
 
 function getLogKey(cfg) {
-    return typeof cfg.logKey === "string" && cfg.logKey.length > 0 ? cfg.logKey : "__CH_BUS_RECORDER_LOG__";
+    return typeof cfg.logKey === "string" && cfg.logKey.length > 0 ? cfg.logKey : "__YM_BUS_RECORDER_LOG__";
 }
 
 function getContributionStateKey(cfg) {
     return typeof cfg.contributionStateKey === "string" && cfg.contributionStateKey.length > 0
         ? cfg.contributionStateKey
-        : "__CH_BUS_RECORDER_CONTRIBUTIONS__";
+        : "__YM_BUS_RECORDER_CONTRIBUTIONS__";
 }
 
 function resolveRecorderBus(cfg, context = {}) {

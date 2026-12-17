@@ -12,7 +12,7 @@ export default class HorizontalDndItemDraggableProgram extends DraggableProgram 
 
     createGhost(draggableComponent) {
         let element = draggableComponent.getHtml().get().cloneNode(true);
-        element.classList.add("cmln-horizontal-dnd-item-ghost");
+        element.classList.add("ym-horizontal-dnd-item-ghost");
         return {
             items: element,
             default: element,

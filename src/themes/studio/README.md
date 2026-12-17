@@ -1,25 +1,5 @@
-# Studio theme
+# Тема Studio
 
-`studio` is the imported layout/theme pack for the current platform workbench.
-It is selected from runtime JSON with:
+[style.css](style.css) задаёт внешний вид элементов. Сборка копирует его в `dist/yoomount.css`. В [html](html/) лежат шаблоны, а [templateDescriptors.js](templateDescriptors.js) связывает разметку с именами компонентов.
 
-```json
-{
-  "theme": {
-    "templatePack": "studio"
-  },
-  "styles": {
-    "css": [
-      {
-        "href": "/src/themes/studio/style.css",
-        "rel": "stylesheet",
-        "async": "noValue"
-      }
-    ]
-  }
-}
-```
-
-The HTML files stay as source templates. `templateDescriptors.js` maps them to
-component `RoleTemplate` descriptors, so the runtime still uses the same
-`data-ym-role` and `data-dnd-*` contract as the default component templates.
+Для своего приложения начните с [настройки темы](../../../docs/guides/themes.md). При изменении встроенной разметки сверьтесь с [ролями элементов](../../../docs/reference/templates.md) и проверьте поведение примера в браузере.

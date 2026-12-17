@@ -68,10 +68,8 @@ import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
 
 export function createDefaultYoomountArgs() {
-    let args = new Map();
-    args.set("env", "examples/env/studio.json");
-    args.set("queueTransport", "dist/queue-worker.js");
-    return args;
+    // An empty configuration starts a local frame with no network dependencies.
+    return new Map();
 }
 
 export function createDefaultPlatformBootstrap() {
@@ -179,7 +177,7 @@ export function exposeBootstrapDebugApi(target = globalThis) {
         return null;
     }
     let api = createBootstrapDebugApi();
-    target.__CH_BOOTSTRAP_DEBUG__ = api;
+    target.__YM_BOOTSTRAP_DEBUG__ = api;
     return api;
 }
 
@@ -235,15 +233,11 @@ export function startYoomountWithArgs(args, {
         debugTarget: debugTarget
     });
     let queueTransportWorkerUrl = args.get("queueTransport");
-    let provider = app.createUrlProvider({
-        url: args.get("env"),
-        queueTransport: typeof queueTransportWorkerUrl === "string" && queueTransportWorkerUrl.length > 0
-            ? {
-                type: "worker",
-                url: queueTransportWorkerUrl
-            }
-            : null
-    });
+    let url = args.get("env");
+    let options = {queueTransport: queueTransportWorkerUrl || null};
+    let provider = url
+        ? app.createUrlProvider({url, ...options})
+        : app.createStaticProvider({}, options);
     return app.start(provider);
 }
 

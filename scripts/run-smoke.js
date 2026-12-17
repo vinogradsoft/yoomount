@@ -63,7 +63,7 @@ function getMimeType(filePath) {
 
 function resolvePath(rootDir, requestUrl) {
     let requestPath = decodeURIComponent(new URL(requestUrl, 'http://127.0.0.1').pathname);
-    let relativePath = requestPath === '/' ? '/smoke/runner.html' : requestPath;
+    let relativePath = requestPath.endsWith('/') ? requestPath + 'index.html' : requestPath;
     let filePath = path.normalize(path.join(rootDir, relativePath));
     if (!filePath.startsWith(rootDir)) {
         return null;
@@ -193,6 +193,8 @@ async function main() {
 
     try {
         let url = serverRef.origin + '/smoke/runner.html';
+        if (process.argv.includes('--examples')) url = serverRef.origin + '/smoke/examples.html';
+        if (process.argv.includes('--ide')) url = serverRef.origin + '/smoke/examples.html?ide';
         if (args.scenario) {
             url += '?scenario=' + encodeURIComponent(args.scenario);
         } else if (args.suite) {

@@ -59,6 +59,7 @@ function getMimeType(filePath) {
     if (ext === ".json") {
         return "application/json; charset=utf-8";
     }
+    if (ext === ".css") return "text/css; charset=utf-8";
     if (ext === ".md") {
         return "text/markdown; charset=utf-8";
     }
@@ -224,40 +225,50 @@ function assertEqualArray(actual, expected, label) {
     }
 }
 
-function createConsumerHtml() {
-    return [
-        "<!doctype html>",
-        "<html>",
-        "<head><meta charset=\"utf-8\"><title>Yoomount package smoke</title></head>",
-        "<body data-package-smoke-status=\"pending\">",
-        "<pre id=\"package-smoke-report\">{}</pre>",
-        "<script src=\"/node_modules/yoomount/dist/yoomount.js\"></script>",
-        "<script>",
-        "(function () {",
-        "  function finish(report) {",
-        "    document.body.setAttribute('data-package-smoke-status', report.ok ? 'ok' : 'failed');",
-        "    document.getElementById('package-smoke-report').textContent = JSON.stringify(report);",
-        "  }",
-        "  try {",
-        "    var api = window.Yoomount;",
-        "    var report = {",
-        "      ok: !!api && !!api.components && !!api.bus && !!api.theme,",
-        "      hasTabbedPane: !!(api && api.components && api.components.TabbedPane),",
-        "      hasExternalPluginHost: !!(api && api.components && api.components.ExternalPluginHost),",
-        "      hasDomBoundExternalPlugin: !!(api && api.bus && api.bus.DomBoundExternalPlugin),",
-        "      hasCreateTemplateHelper: !!(api && api.theme && api.theme.createDataRoleTemplate)",
-        "    };",
-        "    report.ok = report.ok && report.hasTabbedPane && report.hasExternalPluginHost &&",
-        "      report.hasDomBoundExternalPlugin && report.hasCreateTemplateHelper;",
-        "    finish(report);",
-        "  } catch (error) {",
-        "    finish({ok: false, error: String(error && error.stack ? error.stack : error)});",
-        "  }",
-        "}());",
-        "</script>",
-        "</body>",
-        "</html>"
-    ].join("\n");
+function createConsumerHtml(installedPackageDir) {
+    const readme = fs.readFileSync(path.join(installedPackageDir, "README.md"), "utf8");
+    const example = readme.match(/```html\r?\n([\s\S]*?)\r?\n```/);
+    if (!example) throw new Error("Missing runnable HTML in README");
+    return example[1].replace("</body>", `
+        <pre id="package-smoke-report">{}</pre>
+        <script>
+        addEventListener("load", async () => {
+            function finish(report) {
+                document.body.dataset.packageSmokeStatus = report.ok ? "ok" : "failed";
+                document.getElementById("package-smoke-report").textContent = JSON.stringify(report);
+            }
+            async function until(test, action) {
+                for (let i = 0; i < 100; i++) {
+                    if (test()) return;
+                    await new Promise(resolve => setTimeout(resolve, 20));
+                }
+                throw new Error("README example failed to " + action);
+            }
+            try {
+                const api = window.Yoomount;
+                const tabs = () => document.querySelectorAll('[data-ym-role="tab-root"]');
+                await until(() => tabs().length === 2, "render two tabs");
+                const styled = getComputedStyle(document.querySelector('[data-ym-role="frame-root"]')).display === "flex";
+                tabs()[1].querySelector('[data-ym-role="tab-title"]').click();
+                await until(() => tabs()[1].hasAttribute("data-ym-state-selected"), "select the second tab");
+                tabs()[1].querySelector('[data-ym-role="tab-close-trigger"]').click();
+                await until(() => tabs().length === 1, "close the tab");
+                const exportsPresent = Boolean(api.components.TabbedPane && api.components.ExternalPluginHost &&
+                    api.bus.DomBoundExternalPlugin && api.theme.createDataRoleTemplate);
+                const worker = new Worker("./dist/queue-worker.js");
+                const echoed = new Promise((resolve, reject) => {
+                    worker.onmessage = event => resolve(event.data.name === "probe");
+                    worker.onerror = () => reject(new Error("Cannot start queue worker"));
+                });
+                worker.postMessage({body: {name: "probe"}});
+                const workerReady = await echoed;
+                worker.terminate();
+                finish({ok: styled && exportsPresent && workerReady, styled, exportsPresent, workerReady});
+            } catch (error) {
+                finish({ok: false, error: String(error.stack || error)});
+            }
+        });
+        </script></body>`);
 }
 
 async function main() {
@@ -282,7 +293,7 @@ async function main() {
             env: env
         });
 
-        let packOutput = run("npm", ["pack", "--json", "--pack-destination", packDir], {
+        let packOutput = run("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", packDir], {
             cwd: repoRoot,
             env: env
         });
@@ -320,8 +331,10 @@ async function main() {
             throw new Error("Installed package entrypoints do not match source package.json");
         }
 
-        fs.writeFileSync(path.join(consumerDir, "index.html"), createConsumerHtml());
-        serverRef = await createStaticServer(consumerDir);
+        const site = path.join(consumerDir, "site");
+        fs.cpSync(path.join(installedPackageDir, "dist"), path.join(site, "dist"), {recursive: true});
+        fs.writeFileSync(path.join(site, "index.html"), createConsumerHtml(installedPackageDir));
+        serverRef = await createStaticServer(site);
         let browserResult = await runChrome(serverRef.origin + "/index.html", args.chromePath);
         let parsedBrowserReport = parseBrowserReport(browserResult.dom);
 

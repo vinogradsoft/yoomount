@@ -1,36 +1,25 @@
+# Installed dependencies and build results
+node_modules/
+dist/
+coverage/
+*.tgz
+*.log
+*.tsbuildinfo
+
+# Developer-specific files
+.idea/
+.vscode/
 .DS_Store
-
-# Source-only repository shape: ignore everything by default
-/*
-
-# Keep repository metadata and build/test config
-!/.gitignore
-!/.babelrc
-!/package.json
-!/package-lock.json
-!/webpack.config.js
-!/vitest.config.mjs
-!/README.md
-!/CHANGELOG.md
-
-# Keep platform source, tests, smoke, and scripts
-!/src/
-!/src/**
-!/tests/
-!/tests/**
-!/smoke/
-!/smoke/**
-!/examples/
-!/examples/**
-!/scripts/
-!/scripts/**
-!/docs/
-!/docs/**
-
-# Local documentation drafts/templates
+.env
+.env.*
+!.env.example
+/.local/
+/cli
+/completed/
+/work/
 /docs/work/
-/docs/work/**
-
-# Local-only dev example entry points
 /index.html
 /src/dev-local.js
+
+# Local browser runs
+*.mp4

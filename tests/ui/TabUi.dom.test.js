@@ -12,8 +12,8 @@ let ExternalPluginHost;
 
 beforeAll(async () => {
     vi.resetModules();
-    vi.unmock("../../src/components/ui/TabUI.js");
-    vi.unmock("../../src/components/ui/TabContainerUI.js");
+    vi.doUnmock("../../src/components/ui/TabUI.js");
+    vi.doUnmock("../../src/components/ui/TabContainerUI.js");
     ({default: Tab} = await import("../../src/components/Tab.js"));
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
     ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));

@@ -1,11 +1,13 @@
-# Changelog
+# История изменений
 
-## 1.0.0 - 2026-03-12
+## В разработке
 
-- Canonicalized the platform around explicit owners for tabs, content hosting, plugin runtime, record/replay, queue transport, and DnD.
-- Removed legacy transport maps and moved built-in component transport into dedicated adapters instead of domain owners.
-- Split plugin runtime into definition, assembly, instance, capability resolution, deferred activation, and reference resolution.
-- Promoted `family + room` routing to live runtime behavior, including hierarchical room matching.
-- Made manifest-first external plugin loading canonical with `manifestRef + createPlugin(context)`.
-- Normalized queue transport as a pluggable transport layer with local async and worker-backed implementations.
-- Cleaned release-facing smoke/runtime overlays and aligned sample env configs with the current transport and plugin contracts.
+- Конфигурацию приложения можно передать при запуске без демонстрационного проекта. `startDefault()` открывает пустое окно с локальной очередью. Если раньше приложение рассчитывало на автоматическую загрузку JSON, передайте [источник настроек](docs/reference/config.md).
+- Библиотека поставляет `dist/yoomount.css`. Подключите его рядом с `dist/yoomount.js`. Примеры и тестовые плагины теперь находятся только в репозитории.
+- Появились шесть [запускаемых примеров](examples/README.md) и отдельный [стенд IDE](playground/README.md) для работы с несколькими представлениями документа.
+- Улучшены навигация по меню с клавиатуры, фокус диалоговых окон и восстановление интерфейса при замене шаблона.
+- Исправлены завершение загрузки плагинов, обработка видимости и округление значений ползунка.
+
+## 1.0.0 — 12 марта 2026
+
+В первой версии появились конфигурация рабочего пространства, адресация экземпляров плагинов, обмен сообщениями через комнаты, запись действий, перетаскивание и выбор между локальной очередью и Worker.

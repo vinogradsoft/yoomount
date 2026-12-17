@@ -6,7 +6,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import PluginUI from "../../src/components/ui/PluginUI.js";
 
 function loadPlugin(file, factory) {
-    let source = fs.readFileSync(new URL("../../examples/plugins/" + file, import.meta.url), "utf8");
+    let source = fs.readFileSync(new URL("../fixtures/plugins/" + file, import.meta.url), "utf8");
     return vm.runInNewContext(source + "\n" + factory + ".createPlugin()", {document, console});
 }
 
@@ -84,8 +84,8 @@ describe("classic example plugins without jQuery", () => {
 
             it("highlights every page and detaches listeners when deactivated", () => {
                 let plugin = loadPlugin(file, factory);
-                document.body.innerHTML = '<div class="cmln-tab-page"></div><div class="cmln-tab-page"></div>';
-                let pages = document.querySelectorAll(".cmln-tab-page");
+                document.body.innerHTML = '<div class="ym-tab-page"></div><div class="ym-tab-page"></div>';
+                let pages = document.querySelectorAll(".ym-tab-page");
                 plugin.onEventListeners();
                 plugin.onEventListeners();
 

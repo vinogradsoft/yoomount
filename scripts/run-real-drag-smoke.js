@@ -1620,7 +1620,7 @@ function isSuccessfulResult(scenario, result) {
 async function getRealDragStepCount(client) {
     let value = await evaluateValue(
         client,
-        '(typeof window.__CH_REAL_DRAG_FIXTURE__.getStepCount === "function" ? window.__CH_REAL_DRAG_FIXTURE__.getStepCount() : 1)'
+        '(typeof window.__YM_REAL_DRAG_FIXTURE__.getStepCount === "function" ? window.__YM_REAL_DRAG_FIXTURE__.getStepCount() : 1)'
     );
     return Number.isInteger(value) && value > 0 ? value : 1;
 }
@@ -1628,7 +1628,7 @@ async function getRealDragStepCount(client) {
 async function usesCdpDropSequence(client) {
     return await evaluateValue(
         client,
-        'window.__CH_REAL_DRAG_FIXTURE__.useCdpDropSequence === true'
+        'window.__YM_REAL_DRAG_FIXTURE__.useCdpDropSequence === true'
     ) === true;
 }
 
@@ -1655,7 +1655,7 @@ async function completeCdpDrop(client, geometry, dragData) {
     let hover = await waitFor(async function () {
         let report = await evaluateValue(
             client,
-            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+            'window.__YM_REAL_DRAG_FIXTURE__.getReport()'
         );
         lastHoverReport = report;
         return report != null &&
@@ -1720,7 +1720,7 @@ async function completeCdpDrop(client, geometry, dragData) {
 
     await evaluateValue(
         client,
-        '(typeof window.__CH_REAL_DRAG_FIXTURE__.completeStep === "function" ? window.__CH_REAL_DRAG_FIXTURE__.completeStep() : true)'
+        '(typeof window.__YM_REAL_DRAG_FIXTURE__.completeStep === "function" ? window.__YM_REAL_DRAG_FIXTURE__.completeStep() : true)'
     );
 
     return {
@@ -1782,7 +1782,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
         startReport = await waitFor(async function () {
             let report = await evaluateValue(
                 client,
-                'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+                'window.__YM_REAL_DRAG_FIXTURE__.getReport()'
             );
             return isStartReportReady(scenario, report) ? report : null;
         }, {
@@ -1792,7 +1792,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
     } catch (error) {
         let failedStartReport = await evaluateValue(
             client,
-            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+            'window.__YM_REAL_DRAG_FIXTURE__.getReport()'
         ).catch(function () {
             return null;
         });
@@ -1823,7 +1823,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
         ? await completeCdpDrop(client, geometry, drag != null ? drag.data : null)
         : await evaluateValue(
             client,
-            'window.__CH_REAL_DRAG_FIXTURE__.completeDrop()'
+            'window.__YM_REAL_DRAG_FIXTURE__.completeDrop()'
         );
     let hoverReport = completion.hover;
     let extraReports = completion.extraReports || null;
@@ -1851,7 +1851,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
         finalReport = await waitFor(async function () {
             let report = await evaluateValue(
                 client,
-                'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+                'window.__YM_REAL_DRAG_FIXTURE__.getReport()'
             );
             return isStepFinalReportReady(scenario, report, isFinalStep) ? report : null;
         }, {
@@ -1861,7 +1861,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
     } catch (error) {
         let report = await evaluateValue(
             client,
-            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+            'window.__YM_REAL_DRAG_FIXTURE__.getReport()'
         );
         logStep('drag:final-timeout', {
             labels: report != null ? report.labels : null,
@@ -1902,7 +1902,7 @@ async function runRealDrag(client, scenario, initialGeometry) {
         if (i > 0) {
             geometry = await evaluateValue(
                 client,
-                'window.__CH_REAL_DRAG_FIXTURE__.getGeometry()'
+                'window.__YM_REAL_DRAG_FIXTURE__.getGeometry()'
             );
             logStep('fixture:geometry', Object.assign({
                 step: i + 1,
@@ -2023,7 +2023,7 @@ async function runScenario(args, serverRef, scenario) {
         await waitFor(async function () {
             return await evaluateValue(
                 client,
-                '!!(window.__CH_REAL_DRAG_FIXTURE__ && window.__CH_REAL_DRAG_FIXTURE__.ready === true)'
+                '!!(window.__YM_REAL_DRAG_FIXTURE__ && window.__YM_REAL_DRAG_FIXTURE__.ready === true)'
             );
         }, {
             timeoutMs: 10000,
@@ -2035,7 +2035,7 @@ async function runScenario(args, serverRef, scenario) {
 
         let geometry = await evaluateValue(
             client,
-            'window.__CH_REAL_DRAG_FIXTURE__.getGeometry()'
+            'window.__YM_REAL_DRAG_FIXTURE__.getGeometry()'
         );
 
         logStep('fixture:geometry', geometry);
@@ -2254,14 +2254,14 @@ async function runScenario(args, serverRef, scenario) {
         result.ok = isSuccessfulResult(scenario, result);
 
         logStep('fixture:cleanup');
-        await evaluateValue(client, 'window.__CH_REAL_DRAG_FIXTURE__.cleanup()');
+        await evaluateValue(client, 'window.__YM_REAL_DRAG_FIXTURE__.cleanup()');
         fixtureReady = false;
         return result;
     } finally {
         if (client != null && fixtureReady) {
             try {
                 logStep('fixture:cleanup');
-                await evaluateValue(client, 'window.__CH_REAL_DRAG_FIXTURE__.cleanup()');
+                await evaluateValue(client, 'window.__YM_REAL_DRAG_FIXTURE__.cleanup()');
             } catch (error) {
                 logStep('fixture:cleanup-failed', String(error && error.message ? error.message : error));
             }

@@ -4,7 +4,7 @@ import {
     MONACO_NATIVE_DROP_SOURCE,
     resolveNativeTextDropPayload,
     resolveTextEndPosition
-} from "../../src/dev/monaco/MonacoDropText.js";
+} from "../../playground/monaco/MonacoDropText.js";
 
 class FakeRange {
 

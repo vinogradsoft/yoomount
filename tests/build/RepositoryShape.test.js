@@ -39,7 +39,7 @@ function isLocalOnlyPath(filePath) {
         filePath.startsWith("coverage/") ||
         filePath.endsWith(".tgz") ||
         filePath.endsWith(".mp4") ||
-        filePath.endsWith(".png");
+        (filePath.endsWith(".png") && !filePath.startsWith("docs/assets/"));
 }
 
 describe("repository shape", () => {

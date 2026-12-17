@@ -29,7 +29,7 @@ export default class PluginUI extends ComponentUI {
         component.addPropertyChangeListener(this.compHandler);
         component.addDocumentChangedListener(this.handler);
         let id = this.createId();
-        component.setId('cmln-' + id);
+        component.setId('ym-' + id);
         this.installListeners(component);
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);

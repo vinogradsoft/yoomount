@@ -164,7 +164,7 @@ describe("DeferredDebugApi", () => {
             }
         };
         let target = {
-            __CH_BOOTSTRAP_DEBUG__: {}
+            __YM_BOOTSTRAP_DEBUG__: {}
         };
 
         let api = createDeferredDebugApi(() => ({
@@ -270,11 +270,11 @@ describe("DeferredDebugApi", () => {
         syncDeferredDebugApi(target, () => ({
             bus: bus
         }));
-        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred).toBeTruthy();
-        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred.list()).toEqual([descriptor]);
+        expect(target.__YM_BOOTSTRAP_DEBUG__.deferred).toBeTruthy();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.deferred.list()).toEqual([descriptor]);
 
         syncDeferredDebugApi(target, () => null);
-        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred).toBeUndefined();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.deferred).toBeUndefined();
     });
 
     it("does not expose ambiguous pluginId-only records through delegated inspectors", () => {

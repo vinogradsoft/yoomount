@@ -237,7 +237,7 @@ export default class Instruments extends Panel {
             this.model.removeItemAt(idx);
             return true;
         }
-        let id = 'cmln-' + this.ui.createId();
+        let id = 'ym-' + this.ui.createId();
 
         this.addItem({
             id: id,

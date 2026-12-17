@@ -3,7 +3,7 @@ function getConfig() {
         return null;
     }
 
-    let cfg = globalThis.__CH_BUS_TRACE__;
+    let cfg = globalThis.__YM_BUS_TRACE__;
 
     if (!cfg) {
         return null;
@@ -77,7 +77,7 @@ function cloneValue(value) {
 }
 
 function getLog(cfg) {
-    let key = typeof cfg.logKey === 'string' && cfg.logKey.length > 0 ? cfg.logKey : '__CH_BUS_TRACE_LOG__';
+    let key = typeof cfg.logKey === 'string' && cfg.logKey.length > 0 ? cfg.logKey : '__YM_BUS_TRACE_LOG__';
     if (!Array.isArray(globalThis[key])) {
         globalThis[key] = [];
     }

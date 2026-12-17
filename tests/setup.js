@@ -6,7 +6,7 @@ import {
 } from "./support/componentUiStubs.js";
 
 if (typeof window === "undefined") {
-    vi.mock("../src/components/ui/TabContainerUI.js", () => ({
+    vi.doMock("../src/components/ui/TabContainerUI.js", () => ({
         default: {
             createUi() {
                 return createContainerUiStub({
@@ -16,7 +16,7 @@ if (typeof window === "undefined") {
         }
     }));
 
-    vi.mock("../src/components/ui/TabUI.js", () => ({
+    vi.doMock("../src/components/ui/TabUI.js", () => ({
         default: {
             createUi() {
                 return createToolUiStub();

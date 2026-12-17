@@ -40,8 +40,8 @@ let ThemeManager;
 
 beforeAll(async () => {
     vi.resetModules();
-    vi.unmock("../../src/components/ui/TabUI.js");
-    vi.unmock("../../src/components/ui/TabContainerUI.js");
+    vi.doUnmock("../../src/components/ui/TabUI.js");
+    vi.doUnmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: ColorPicker} = await import("../../src/components/ColorPicker.js"));
@@ -192,7 +192,7 @@ describe("Studio theme contract", () => {
             let root = getRoot(new ExternalPluginHost());
 
             expect(root.classList.contains("studio-external-plugin-host")).toBe(true);
-            expect(root.classList.contains("cmln-external-plugin-host")).toBe(false);
+            expect(root.classList.contains("ym-external-plugin-host")).toBe(false);
             expect(getRoleElement(root, "external-plugin-content")
                 .classList.contains("studio-external-plugin-content")).toBe(true);
             expect(getRoleElement(root, "external-plugin-content")
@@ -281,7 +281,7 @@ describe("Studio theme contract", () => {
         expect(externalHostRule[0]).toContain("max-width: 100%;");
         expect(externalHostRule[0]).toContain("overflow: hidden;");
         expect(style).not.toContain("data-ym-size-height");
-        expect(style).not.toContain(".studio-slot__body .cmln-cont");
+        expect(style).not.toContain(".studio-slot__body .ym-cont");
     });
 
     it("lets trailing sized split panes fill parent layout growth", () => {

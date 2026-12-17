@@ -129,7 +129,7 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
 }
 
 function loadExampleEnv(name) {
-    return JSON.parse(readFileSync(new URL("../../examples/env/" + name + ".json", import.meta.url), "utf8"));
+    return JSON.parse(readFileSync(new URL("../fixtures/" + name + ".json", import.meta.url), "utf8"));
 }
 
 function loadSmokeRunnerHtml() {
@@ -4086,7 +4086,7 @@ describe("PlatformBootstrap", () => {
     });
 
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {
-        let env = loadExampleEnv("studio");
+        let env = loadExampleEnv("workbench");
         let nodes = collectComponentNodes(env);
         let tabbedPaneNodes = nodes.filter((node) => node.component === "TabbedPane");
         let externalHostNodes = nodes.filter((node) => node.component === "ExternalPluginHost");
@@ -4115,7 +4115,7 @@ describe("PlatformBootstrap", () => {
     });
 
     it("keeps distributed envs on the studio template and stylesheet path", () => {
-        let envNames = ["studio", "starter"];
+        let envNames = ["workbench", "starter"];
 
         for (let i = 0; i < envNames.length; i++) {
             let env = loadExampleEnv(envNames[i]);
@@ -4143,7 +4143,7 @@ describe("PlatformBootstrap", () => {
         let html = loadSmokeRunnerHtml();
 
         expect(html).not.toContain("/src/style.css");
-        expect(html).not.toContain("cmln-");
+        expect(html).not.toContain("ym-");
         expect(html).toContain("/dist/yoomount.js");
     });
 
@@ -4165,7 +4165,7 @@ describe("PlatformBootstrap", () => {
         });
         let bus = new Bus();
         let runtimeConfig = new RuntimeConfig({
-            jsonObject: loadExampleEnv("studio")
+            jsonObject: loadExampleEnv("workbench")
         });
         let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let root = new TestRoot();
@@ -4388,7 +4388,7 @@ describe("PlatformBootstrap", () => {
         })).not.toThrow();
     });
 
-    it("removes the studio preview tab group after closing its last tab through runtime commands", () => {
+    it("removes the workbench preview tab group after closing its last tab through runtime commands", () => {
         let bootstrap = new PlatformBootstrap({
             assetLoader: {
                 appendAll() {
@@ -4398,7 +4398,7 @@ describe("PlatformBootstrap", () => {
         });
         let bus = new Bus();
         let runtimeConfig = new RuntimeConfig({
-            jsonObject: loadExampleEnv("studio")
+            jsonObject: loadExampleEnv("workbench")
         });
         let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let root = new TestRoot();

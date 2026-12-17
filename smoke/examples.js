@@ -1,0 +1,105 @@
+const frame = document.querySelector("iframe");
+const report = {ok: false, checks: []};
+const element = selector => frame.contentDocument.querySelector(selector);
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function until(check, message) {
+    for (let i = 0; i < 150; i++) {
+        if (check()) return;
+        await wait(25);
+    }
+    throw new Error(message);
+}
+
+async function open(path, selector) {
+    const loaded = new Promise(resolve => { frame.onload = resolve; });
+    frame.src = path;
+    await loaded;
+    await until(() => element(selector), "Missing " + selector + " on " + path);
+    report.checks.push(path);
+}
+
+async function run() {
+    await open("/examples/", "a.cover");
+    await open("/examples/basic-editor/", '[data-ym-context-id="draft"][data-ym-state-selected]');
+    element('[data-ym-context-id="notes"] [data-ym-role="tab-title"]').click();
+    await until(() => element('[data-ym-context-id="notes"][data-ym-state-selected]'), "select tab");
+    element('[data-ym-context-id="notes"] [data-ym-role="tab-close-trigger"]').click();
+    await until(() => !element('[data-ym-context-id="notes"]'), "close tab");
+
+    await open("/examples/layout/", '[data-ym-selected-node-id="headline"]');
+    const poster = () => element("iframe").contentDocument;
+    await until(() => poster().querySelector(".planet"), "poster frame");
+    poster().querySelector(".planet").click();
+    await until(() => element('input[data-ym-attribute-name="data-tone"]')?.value === "coral", "select planet");
+    element('input[data-ym-attribute-name="data-tone"]').value = "mint";
+    element('[data-ym-role="html-selection-inspector-apply"]').click();
+    await until(() => poster().querySelector('.planet[data-tone="mint"]'), "update planet");
+
+    await open("/examples/custom-plugin/", ".notes textarea");
+    const field = element("textarea");
+    field.value = "one two three";
+    field.dispatchEvent(new Event("input"));
+    await until(() => element("output").textContent.endsWith(" 3"), "count words");
+
+    await open("/examples/custom-component/", 'input[type="range"]');
+    const range = element("input");
+    range.value = "150";
+    range.dispatchEvent(new Event("input"));
+    await until(() => element("output").textContent === "150", "change zoom");
+    element("button").click();
+    await until(() => range.value === "100", "reset zoom");
+
+    await open("/examples/custom-theme/", '.meter[aria-valuenow="40"]');
+    element("button").click();
+    await until(() => element('.meter[aria-valuenow="60"]'), "advance progress");
+
+    await open("/examples/drag-and-drop/", 'input[type="file"]');
+    const files = new DataTransfer();
+    files.items.add(new File(["test"], "draft.md", {type: "text/markdown"}));
+    element("input").files = files.files;
+    element("input").dispatchEvent(new Event("change", {bubbles: true}));
+    await until(() => element('[data-ym-role="file-drop-zone-files"]').textContent.includes("draft.md"), "file selection");
+
+}
+
+async function checkIde() {
+    await open("/playground/", ".monaco-editor");
+    const doc = frame.contentDocument;
+    const menus = '[data-ym-tab-context-menu-command="split-view-right"]';
+    const draft = element('[data-ym-context-id="draft"]');
+    draft.dispatchEvent(new frame.contentWindow.MouseEvent("contextmenu", {
+        bubbles: true, cancelable: true, clientX: 20, clientY: 20
+    }));
+    await until(() => element(menus), "open tab context menu");
+    element(menus).click();
+    await until(() => doc.querySelectorAll(".monaco-editor").length >= 2 &&
+        doc.querySelectorAll('[data-ym-role="tabs-list"]').length === 2, "split document");
+    report.checks.push("split-view-right");
+
+    const bus = frame.contentWindow.__YM_BOOTSTRAP_DEBUG__.runtime.getBus();
+    const workspace = bus.getPluginInstanceResolver().resolveByInstanceId("workspace").getComponent();
+    const [left, right] = workspace.getChildComponents();
+    function editor(group) {
+        const shell = group.getContextComponent(group.getActiveContextId());
+        return shell?.getChildInRole("editor")?.pluginContainer?.getPlugin()?.editor;
+    }
+    await until(() => editor(left) && editor(right), "mount both views");
+    const model = editor(left).getModel();
+    model.setValue("Shared draft");
+    await until(() => editor(right).getValue() === "Shared draft", "share document changes");
+    right.closeContext(right.getActiveContextId());
+    await until(() => !model.isDisposed() && editor(left).getValue() === "Shared draft" &&
+        doc.querySelectorAll('[data-ym-role="tabs-list"]').length === 1, "close just one view");
+    report.checks.push("shared-model", "close-second-view");
+}
+
+try {
+    if (location.search === "?ide") await checkIde();
+    else await run();
+    report.ok = true;
+} catch (error) {
+    report.error = String(error);
+}
+document.body.dataset.smokeStatus = report.ok ? "ok" : "failed";
+document.querySelector("#smoke-report").textContent = JSON.stringify(report);

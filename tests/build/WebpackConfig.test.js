@@ -97,7 +97,6 @@ function toRepositoryPath(filePath) {
 function isPlatformCoreSourceFile(filePath) {
     let repositoryPath = toRepositoryPath(filePath);
     return repositoryPath.startsWith("src/") &&
-        !repositoryPath.startsWith("src/dev/") &&
         repositoryPath !== "src/dev-local.js";
 }
 
@@ -126,7 +125,7 @@ function collectCoreDependencyImports(sourceFiles, dependencyName) {
 
 function isDevReferenceEntryImport(importPath) {
     return importPath === "./src/dev-local.js" ||
-        importPath.startsWith("./src/dev/");
+        importPath.startsWith("./playground/");
 }
 
 describe("webpack config", () => {
@@ -153,8 +152,16 @@ describe("webpack config", () => {
             expect(devConfig.entry["dev-local"]).toBeUndefined();
             expect(devServerConfig.entry["dev-local"]).toBeUndefined();
         }
-        expect(devConfig.entry["dev-monaco-plugin"]).toBe("./src/dev/monaco/MonacoMarkdownPlugin.js");
-        expect(devServerConfig.entry["dev-monaco-plugin"]).toBe("./src/dev/monaco/MonacoMarkdownPlugin.js");
+        expect(devConfig.entry["dev-monaco-plugin"]).toBe("./playground/monaco/MonacoMarkdownPlugin.js");
+        expect(devServerConfig.entry["dev-monaco-plugin"]).toBe("./playground/monaco/MonacoMarkdownPlugin.js");
+    });
+
+    it("keeps the example gallery independent of the optional IDE integration", () => {
+        const examples = createDevelopmentConfig({target: "examples"});
+        const ide = createDevelopmentConfig({target: "ide"});
+        expect(Object.keys(examples.entry).sort()).toEqual(["queue-worker", "yoomount"]);
+        expect(ide.entry["dev-monaco-plugin"]).toBe("./playground/monaco/MonacoMarkdownPlugin.js");
+        expect(ide.entry["dev-local"]).toBeUndefined();
     });
 
     it("does not build the legacy extracted app stylesheet", () => {

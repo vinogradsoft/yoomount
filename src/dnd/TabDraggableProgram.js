@@ -12,7 +12,7 @@ export default class TabDraggableProgram extends DraggableProgram {
 
     createGhost(draggableComponent) {
         let element = draggableComponent.getHtml().get().cloneNode(true);
-        element.classList.add("cmln-tab-dnd-ghost");
+        element.classList.add("ym-tab-dnd-ghost");
         return {
             tabs: element,
             default: element,

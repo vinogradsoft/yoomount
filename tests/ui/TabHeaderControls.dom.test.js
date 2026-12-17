@@ -7,8 +7,8 @@ let TabContainer;
 
 beforeAll(async () => {
     vi.resetModules();
-    vi.unmock("../../src/components/ui/TabUI.js");
-    vi.unmock("../../src/components/ui/TabContainerUI.js");
+    vi.doUnmock("../../src/components/ui/TabUI.js");
+    vi.doUnmock("../../src/components/ui/TabContainerUI.js");
     ({default: IconButton} = await import("../../src/components/IconButton.js"));
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
 });

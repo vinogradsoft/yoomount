@@ -78,7 +78,7 @@ describe("RecordReplayDebugApi", () => {
                 return recorderLog;
             },
             getRecordReplayLogs() {
-                return new Map([["__CH_BUS_RECORDER_LOG__", recorderLog]]);
+                return new Map([["__YM_BUS_RECORDER_LOG__", recorderLog]]);
             }
         };
         let api = createRecordReplayDebugApi(() => ({
@@ -126,7 +126,7 @@ describe("RecordReplayDebugApi", () => {
             }
         });
         expect(api.getRecorderLog()).toBe(recorderLog);
-        expect(api.getRecorderLogs()).toEqual(new Map([["__CH_BUS_RECORDER_LOG__", recorderLog]]));
+        expect(api.getRecorderLogs()).toEqual(new Map([["__YM_BUS_RECORDER_LOG__", recorderLog]]));
         expect(api.getRecorderSummary()).toMatchObject({
             totalCount: 2,
             recordedCount: 2,
@@ -222,7 +222,7 @@ describe("RecordReplayDebugApi", () => {
                 count: 1
             }]
         });
-        expect(api.getRecorderPreflight("__CH_BUS_RECORDER_LOG__", {
+        expect(api.getRecorderPreflight("__YM_BUS_RECORDER_LOG__", {
             allow: ["WORKSPACE_OPEN_CONTEXT"]
         })).toMatchObject({
             ok: false,
@@ -233,7 +233,7 @@ describe("RecordReplayDebugApi", () => {
                 skippedCount: 1
             }
         });
-        expect(api.getRecorderPreflightSummary("__CH_BUS_RECORDER_LOG__", {
+        expect(api.getRecorderPreflightSummary("__YM_BUS_RECORDER_LOG__", {
             allow: ["WORKSPACE_OPEN_CONTEXT"]
         })).toMatchObject({
             ok: false,
@@ -242,12 +242,12 @@ describe("RecordReplayDebugApi", () => {
             replayableCount: 1,
             skippedCount: 1
         });
-        expect(requestedLogKeys).toContain("__CH_BUS_RECORDER_LOG__");
+        expect(requestedLogKeys).toContain("__YM_BUS_RECORDER_LOG__");
     });
 
     it("syncs the grouped debug namespace only when recordReplay.debug is enabled", () => {
         let target = {
-            __CH_BOOTSTRAP_DEBUG__: {}
+            __YM_BOOTSTRAP_DEBUG__: {}
         };
         let enabledBus = {
             getRecordReplayDebugConfig() {
@@ -266,8 +266,8 @@ describe("RecordReplayDebugApi", () => {
         syncRecordReplayDebugApi(target, () => ({
             bus: enabledBus
         }));
-        expect(target.__CH_BOOTSTRAP_DEBUG__.recordReplay).toBeTruthy();
-        expect(target.__CH_BOOTSTRAP_DEBUG__.recordReplay.getBus()).toBe(enabledBus);
+        expect(target.__YM_BOOTSTRAP_DEBUG__.recordReplay).toBeTruthy();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.recordReplay.getBus()).toBe(enabledBus);
 
         syncRecordReplayDebugApi(target, () => ({
             bus: {
@@ -278,7 +278,7 @@ describe("RecordReplayDebugApi", () => {
                 }
             }
         }));
-        expect(target.__CH_BOOTSTRAP_DEBUG__.recordReplay).toBeUndefined();
+        expect(target.__YM_BOOTSTRAP_DEBUG__.recordReplay).toBeUndefined();
     });
 
 });

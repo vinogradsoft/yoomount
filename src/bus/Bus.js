@@ -221,14 +221,14 @@ export default class Bus {
         return this.deferredEndpointInspector;
     }
 
-    ensureRecordReplayLog(key = "__CH_BUS_RECORDER_LOG__") {
+    ensureRecordReplayLog(key = "__YM_BUS_RECORDER_LOG__") {
         if (!this.recordReplayLogs.has(key)) {
             this.recordReplayLogs.set(key, []);
         }
         return this.recordReplayLogs.get(key);
     }
 
-    getRecordReplayLog(key = "__CH_BUS_RECORDER_LOG__") {
+    getRecordReplayLog(key = "__YM_BUS_RECORDER_LOG__") {
         return this.recordReplayLogs.get(key) || null;
     }
 
@@ -236,11 +236,11 @@ export default class Bus {
         return new Map(this.recordReplayLogs);
     }
 
-    getRecorderContributionState(key = "__CH_BUS_RECORDER_CONTRIBUTIONS__") {
+    getRecorderContributionState(key = "__YM_BUS_RECORDER_CONTRIBUTIONS__") {
         return this.recorderContributionState.get(key) || null;
     }
 
-    setRecorderContributionState(key = "__CH_BUS_RECORDER_CONTRIBUTIONS__", state = null) {
+    setRecorderContributionState(key = "__YM_BUS_RECORDER_CONTRIBUTIONS__", state = null) {
         if (state == null) {
             this.recorderContributionState.delete(key);
             return;

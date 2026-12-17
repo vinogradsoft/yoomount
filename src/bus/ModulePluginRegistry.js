@@ -44,21 +44,21 @@ export function getModulePluginRegistry() {
         return new ModulePluginRegistry();
     }
 
-    let registry = globalThis.__CH_MODULE_PLUGIN_REGISTRY__;
+    let registry = globalThis.__YM_MODULE_PLUGIN_REGISTRY__;
     if (!isRegistryCandidate(registry)) {
         registry = new ModulePluginRegistry();
-        globalThis.__CH_MODULE_PLUGIN_REGISTRY__ = registry;
+        globalThis.__YM_MODULE_PLUGIN_REGISTRY__ = registry;
     }
 
-    globalThis.__CH_REGISTER_MODULE_PLUGIN__ = function (name, plugin) {
+    globalThis.__YM_REGISTER_MODULE_PLUGIN__ = function (name, plugin) {
         return registry.register(name, plugin);
     };
 
-    globalThis.__CH_UNREGISTER_MODULE_PLUGIN__ = function (name) {
+    globalThis.__YM_UNREGISTER_MODULE_PLUGIN__ = function (name) {
         return registry.unregister(name);
     };
 
-    globalThis.__CH_RESOLVE_MODULE_PLUGIN__ = function (name) {
+    globalThis.__YM_RESOLVE_MODULE_PLUGIN__ = function (name) {
         return registry.resolve(name);
     };
 

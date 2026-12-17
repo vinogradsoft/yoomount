@@ -25,7 +25,7 @@ describe("public theme API", () => {
         expect(themeApi.getRuntimeThemePackNames()).toContain("studio");
         expect(themeApi.resolveRuntimeThemePackTemplateDescriptors("studio"))
             .toBe(themeApi.STUDIO_THEME_TEMPLATE_DESCRIPTORS);
-        expect(themeApi.STUDIO_THEME_STYLE_HREF).toBe("/src/themes/studio/style.css");
+        expect(themeApi.STUDIO_THEME_STYLE_HREF).toBe("/dist/yoomount.css");
     });
 
     it("creates role templates from data-ym-role markers for simple author templates", () => {

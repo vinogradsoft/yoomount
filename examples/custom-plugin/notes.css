@@ -1,0 +1,5 @@
+body { --bg-body: #181d29; font: 16px/1.5 system-ui }
+.notes { display: grid; gap: 1rem; margin: 10vh auto; width: min(34rem, 82vw) }
+.notes label { font-size: 1.75rem; font-weight: 600 }
+.notes textarea { padding: 1.5rem; border-radius: .75rem; font: inherit; border: 0; resize: vertical }
+.notes output { color: #a4efd3 }

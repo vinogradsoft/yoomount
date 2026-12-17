@@ -124,7 +124,7 @@ export function syncRecordReplayDebugApi(target = globalThis, getRuntime = null)
         return null;
     }
 
-    let root = target.__CH_BOOTSTRAP_DEBUG__;
+    let root = target.__YM_BOOTSTRAP_DEBUG__;
     if (root == null || typeof root !== "object") {
         return null;
     }

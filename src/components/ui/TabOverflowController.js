@@ -60,7 +60,7 @@ export default class TabOverflowController {
             ? buttonHtml.get()
             : null;
         if (buttonElement instanceof Element) {
-            buttonElement.classList.add("cmln-tabs-list-button");
+            buttonElement.classList.add("ym-tabs-list-button");
             buttonElement.setAttribute("data-ym-role", "tabs-overflow-trigger");
             buttonElement.setAttribute("tabindex", "0");
             buttonElement.setAttribute("title", "Hidden tabs");

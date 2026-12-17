@@ -1,6 +1,25 @@
 {
     "name": "yoomount",
     "version": "1.0.0",
+    "description": "Build browser-based editors with configurable layouts, tabs, panels and plugins.",
+    "license": "ISC",
+    "author": "Vinograd (vinogradsoft)",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/vinogradsoft/yoomount.git"
+    },
+    "homepage": "https://github.com/vinogradsoft/yoomount#readme",
+    "bugs": {
+        "url": "https://github.com/vinogradsoft/yoomount/issues"
+    },
+    "keywords": [
+        "editor",
+        "layout",
+        "docking",
+        "tabs",
+        "plugins",
+        "drag-and-drop"
+    ],
     "main": "dist/yoomount.js",
     "browser": "dist/yoomount.js",
     "exports": {
@@ -8,37 +27,25 @@
             "browser": "./dist/yoomount.js",
             "default": "./dist/yoomount.js"
         },
-        "./package.json": "./package.json"
+        "./package.json": "./package.json",
+        "./yoomount.css": "./dist/yoomount.css",
+        "./queue-worker.js": "./dist/queue-worker.js"
     },
     "files": [
         "dist/yoomount.js",
         "dist/yoomount.js.LICENSE.txt",
         "dist/queue-worker.js",
+        "dist/yoomount.css",
         "README.md",
-        "docs/component-architecture.md",
-        "docs/component-authoring.md",
-        "docs/dnd-contract.md",
-        "docs/platform-runtime.md",
-        "docs/template-contract.md",
-        "docs/ru/north-star-roadmap.md",
-        "examples/env/studio.json",
-        "examples/env/starter.json",
-        "examples/plugins/plug.js",
-        "examples/plugins/plug.manifest.js",
-        "examples/plugins/plug2.js",
-        "examples/plugins/plug2.manifest.js",
-        "examples/plugins/plugVis.js",
-        "examples/plugins/plugVis.manifest.js",
-        "examples/plugins/plugVis_1.js",
-        "examples/plugins/plugVis_1.manifest.js",
-        "examples/plugins/plugVis_2.js",
-        "examples/plugins/plugVis_2.manifest.js"
+        "LICENSE"
     ],
     "sideEffects": true,
     "scripts": {
         "build": "webpack --mode production",
         "build:dev": "webpack --mode production --env target=dev",
-        "dev": "webpack serve --mode development --env target=dev",
+        "dev": "webpack serve --mode development --env target=examples",
+        "dev:ide": "webpack serve --mode development --env target=ide --port 8081",
+        "smoke:ide": "node scripts/run-smoke.js --ide",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
         "smoke": "node scripts/run-smoke.js",
@@ -65,31 +72,29 @@
         "smoke:drag:dnd:strip-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-horizontal-strip-transfer-fixture",
         "smoke:drag:dnd:strip-empty-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-horizontal-strip-empty-transfer-fixture",
         "smoke:drag:dnd:tabs": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-reorder-fixture",
-        "smoke:drag:dnd:monaco-preview-close": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-monaco-repeated-new-group-after-preview-close-fixture"
+        "smoke:drag:dnd:monaco-preview-close": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-monaco-repeated-new-group-after-preview-close-fixture",
+        "smoke:examples": "node scripts/run-smoke.js --examples",
+        "prepack": "npm run build"
     },
-    "keywords": [],
-    "author": "",
-    "license": "ISC",
+    "dependencies": {},
     "devDependencies": {
-        "@babel/core": "^7.29.7",
-        "@babel/preset-env": "^7.29.7",
-        "@vitest/coverage-v8": "^4.1.11",
+        "@babel/core": "^7.29.20",
+        "@babel/preset-env": "^7.29.20",
+        "@vitest/coverage-v8": "^4.1.12",
         "babel-loader": "^10.1.1",
         "css-loader": "^7.1.5",
-        "file-loader": "^6.2.0",
         "html-loader": "^5.1.0",
-        "jsdom": "^28.1.0",
-        "monaco-editor": "^0.55.1",
+        "jsdom": "^31.3.0",
+        "monaco-editor": "^0.58.0",
         "style-loader": "^4.0.0",
-        "svg-inline-loader": "^0.8.2",
-        "vitest": "^4.1.11",
-        "webpack": "^5.111.1",
-        "webpack-cli": "^6.0.1",
-        "webpack-dev-server": "^5.2.6"
+        "vitest": "^4.1.12",
+        "webpack": "^5.113.0",
+        "webpack-cli": "^7.3.3",
+        "webpack-dev-server": "^6.4.1"
     },
-    "dependencies": {
-        "ast-types": "^0.14.2",
-        "simple-html-tokenizer": "^0.5.11"
-    },
-    "description": "Платформа визуальных редакторов для проекта Studio"
+    "overrides": {
+        "monaco-editor": {
+            "dompurify": "^3.5.1"
+        }
+    }
 }

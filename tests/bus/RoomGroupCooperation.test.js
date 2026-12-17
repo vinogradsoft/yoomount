@@ -511,7 +511,7 @@ describe("RoomGroupCooperation", () => {
                 return records;
             },
             getRecordReplayLogs() {
-                return new Map([["__CH_BUS_RECORDER_LOG__", records]]);
+                return new Map([["__YM_BUS_RECORDER_LOG__", records]]);
             },
             getDispatchErrorLog() {
                 return [];
@@ -601,7 +601,7 @@ describe("RoomGroupCooperation", () => {
             }
         });
 
-        let preflight = recordReplayDebug.getRecorderPreflight("__CH_BUS_RECORDER_LOG__");
+        let preflight = recordReplayDebug.getRecorderPreflight("__YM_BUS_RECORDER_LOG__");
 
         expect(preflight.ok).toBe(false);
         expect(preflight.replayableCount).toBe(2);

@@ -29,7 +29,7 @@ import toolContainer from "./html/tool-container.html";
 import topBarContainer from "./html/top-bar-container.html";
 import treeContainer from "./html/tree-container.html";
 
-export const STUDIO_THEME_STYLE_HREF = "/src/themes/studio/style.css";
+export const STUDIO_THEME_STYLE_HREF = "/dist/yoomount.css";
 
 export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
     Frame: {

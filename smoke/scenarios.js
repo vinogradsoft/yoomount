@@ -1,5 +1,5 @@
 (function () {
-    const SMOKE_RUNTIME_STYLE_HREF = '/src/themes/studio/style.css';
+    const SMOKE_RUNTIME_STYLE_HREF = '/dist/yoomount.css';
 
     function sleep(ms) {
         return new Promise(function (resolve) {
@@ -427,7 +427,7 @@
     let smokeBootstrapPromise = null;
 
     function resolveRuntimeDebugBus() {
-        let root = window.__CH_BOOTSTRAP_DEBUG__;
+        let root = window.__YM_BOOTSTRAP_DEBUG__;
         let runtime = root && typeof root === 'object' ? root.runtime : null;
         return runtime && typeof runtime.getBus === 'function'
             ? runtime.getBus()
@@ -440,8 +440,8 @@
             return existingBus;
         }
 
-        if (window.__CH_DEBUG_BUS__) {
-            return window.__CH_DEBUG_BUS__;
+        if (window.__YM_DEBUG_BUS__) {
+            return window.__YM_DEBUG_BUS__;
         }
 
         if (smokeBootstrapPromise != null) {
@@ -450,10 +450,10 @@
 
         smokeBootstrapPromise = getYoomount()
             .then(function (yoomount) {
-                return fetch('/examples/env/studio.json')
+                return fetch('/tests/fixtures/workbench.json')
                     .then(function (response) {
                         if (!response.ok) {
-                            throw new Error('Failed to load /examples/env/studio.json');
+                            throw new Error('Failed to load /tests/fixtures/workbench.json');
                         }
                         return response.json();
                     })
@@ -469,10 +469,10 @@
             })
             .then(function () {
                 return waitFor(function () {
-                    return resolveRuntimeDebugBus() || window.__CH_DEBUG_BUS__;
+                    return resolveRuntimeDebugBus() || window.__YM_DEBUG_BUS__;
                 }, {
                     timeoutMs: 12000,
-                    label: '__CH_BOOTSTRAP_DEBUG__.runtime.getBus()'
+                    label: '__YM_BOOTSTRAP_DEBUG__.runtime.getBus()'
                 });
             });
 
@@ -481,9 +481,9 @@
 
     function getDebugApi() {
         return waitFor(function () {
-            return window.__CH_BOOTSTRAP_DEBUG__;
+            return window.__YM_BOOTSTRAP_DEBUG__;
         }, {
-            label: '__CH_BOOTSTRAP_DEBUG__'
+            label: '__YM_BOOTSTRAP_DEBUG__'
         }).then(function (debug) {
             if (!debug || typeof debug !== 'object') {
                 return debug;
@@ -519,7 +519,7 @@
         let plugins = debug && typeof debug === 'object' ? debug.plugins : null;
 
         if (!plugins || typeof plugins.resolvePluginInstance !== 'function') {
-            throw new Error('__CH_BOOTSTRAP_DEBUG__.plugins not found');
+            throw new Error('__YM_BOOTSTRAP_DEBUG__.plugins not found');
         }
 
         return plugins;
@@ -921,7 +921,6 @@
             hasNoLegacyContributionToolButton: typeof (yoomount && yoomount.components && yoomount.components.ContributionToolButton) !== 'function',
             hasNoLegacyWorkspaceDocumentEditor: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentEditor) !== 'function',
             hasNoLegacyTemplateHtmlWorkbench: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlWorkbench) !== 'function',
-            hasNoLegacyStudioTemplateEditor: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateEditor) !== 'function',
             hasNoLegacyWorkspaceIntents: typeof (yoomount && yoomount.components && yoomount.components.WORKSPACE_INTENTS) === 'undefined',
             flatStartAvailable: typeof (yoomount && yoomount.startYoomountApp) === 'function',
             debugBootstrapMirrorsYoomount: yoomount && debug && yoomount.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
@@ -1030,7 +1029,7 @@
             report.hasThemeCreateRoleTemplate === true &&
             report.hasThemeDiagnostics === true &&
             report.hasThemePackResolver === true &&
-            report.studioThemeStyleHref === '/src/themes/studio/style.css' &&
+            report.studioThemeStyleHref === '/dist/yoomount.css' &&
             report.hasNoComponentsThemeManagerAlias === true &&
             report.hasNoComponentsCreateRoleTemplateAlias === true &&
             report.hasActiveDocumentRouter === false &&
@@ -1060,7 +1059,6 @@
             report.hasNoLegacyContributionToolButton === true &&
             report.hasNoLegacyWorkspaceDocumentEditor === true &&
             report.hasNoLegacyTemplateHtmlWorkbench === true &&
-            report.hasNoLegacyStudioTemplateEditor === true &&
             report.hasNoLegacyWorkspaceIntents === true &&
             report.flatStartAvailable === true &&
             report.hasModalDialog === true &&
@@ -1113,7 +1111,7 @@
 
     async function t5PlatformBootstrap() {
         let yoomount = await getYoomount();
-        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousDebugBus = window.__YM_DEBUG_BUS__;
         let rootId = 'ch-t5-bootstrap-smoke-root';
         let root = document.getElementById(rootId);
         if (root) {
@@ -1202,7 +1200,7 @@
 
         frame.setVisible(false);
         root.remove();
-        window.__CH_DEBUG_BUS__ = previousDebugBus;
+        window.__YM_DEBUG_BUS__ = previousDebugBus;
         return report;
     }
 
@@ -1210,7 +1208,7 @@
         let yoomount = await getYoomount();
         await ensureSmokeRuntimeStyles();
 
-        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousDebugBus = window.__YM_DEBUG_BUS__;
         let rootId = 'ch-t5-alternate-shell-smoke-root';
         let root = document.getElementById(rootId);
         if (root) {
@@ -1406,7 +1404,7 @@
             let exportedComponents = [];
             collectConfigComponents(exported, exportedComponents);
 
-            let bootstrapDebug = window.__CH_BOOTSTRAP_DEBUG__;
+            let bootstrapDebug = window.__YM_BOOTSTRAP_DEBUG__;
             let createRuntimeDebugApi = bootstrapDebug != null &&
                 bootstrapDebug.app != null &&
                 typeof bootstrapDebug.app.createRuntimeDebugApi === 'function'
@@ -1564,7 +1562,7 @@
                 }
             }
             root.remove();
-            window.__CH_DEBUG_BUS__ = previousDebugBus;
+            window.__YM_DEBUG_BUS__ = previousDebugBus;
         }
     }
 
@@ -1587,7 +1585,7 @@
             pluginId: PLUGIN_ID,
             instanceId: INSTANCE_ID
         };
-        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousDebugBus = window.__YM_DEBUG_BUS__;
         let previousProbe = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__;
         window.__YM_SMOKE_EXTERNAL_REACT_LIKE__ = {
             events: []
@@ -2076,7 +2074,7 @@
             } else {
                 window.__YM_SMOKE_EXTERNAL_REACT_LIKE__ = previousProbe;
             }
-            window.__CH_DEBUG_BUS__ = previousDebugBus;
+            window.__YM_DEBUG_BUS__ = previousDebugBus;
         }
 
         return report;
@@ -2111,8 +2109,8 @@
             pluginId: PLUGIN_ID,
             instanceId: INSTANCE_ID
         };
-        let previousDebug = window.__CH_BOOTSTRAP_DEBUG__;
-        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousDebug = window.__YM_BOOTSTRAP_DEBUG__;
+        let previousDebugBus = window.__YM_DEBUG_BUS__;
         let previousProbe = window.__YM_SMOKE_EXTERNAL_AUTHORING__;
         window.__YM_SMOKE_EXTERNAL_AUTHORING__ = {
             events: []
@@ -2532,14 +2530,14 @@
                 runtime.frame.setVisible(false);
             }
             if (previousDebug === undefined) {
-                delete window.__CH_BOOTSTRAP_DEBUG__;
+                delete window.__YM_BOOTSTRAP_DEBUG__;
             } else {
-                window.__CH_BOOTSTRAP_DEBUG__ = previousDebug;
+                window.__YM_BOOTSTRAP_DEBUG__ = previousDebug;
             }
             if (previousDebugBus === undefined) {
-                delete window.__CH_DEBUG_BUS__;
+                delete window.__YM_DEBUG_BUS__;
             } else {
-                window.__CH_DEBUG_BUS__ = previousDebugBus;
+                window.__YM_DEBUG_BUS__ = previousDebugBus;
             }
             if (previousProbe === undefined) {
                 delete window.__YM_SMOKE_EXTERNAL_AUTHORING__;
@@ -5377,7 +5375,7 @@
             report.inspectorNodeIdAfterClear == null &&
             report.inspectorPreviousNodeIdAfterClear === 'features' &&
             report.viewportId === 'desktop-preview' &&
-            report.resourceUri === 'page://studio/home' &&
+            report.resourceUri === 'page://workbench/home' &&
             report.dispatchErrorDelta === 0;
 
         return report;
@@ -5595,7 +5593,7 @@
             replayPolicyHasPlatformPack: replayPolicyPackIds.includes('platform-ui'),
             replayPolicyHasRuntimeDefinitionPack: replayPolicyPackIds.includes('runtime-plugin-definitions'),
             replayPolicyHasWorkspacePack: replayPolicyPackIds.includes('workspace'),
-            replayPolicyHasInspectorPack: replayPolicyPackIds.includes('studio-inspector-tabs'),
+            replayPolicyHasInspectorPack: replayPolicyPackIds.includes('workbench-inspector-tabs'),
             replayPolicyAllowlistHasTabbedSelect: replayPolicyAllowlist.includes('TABBED_PANE_SELECT_TAB'),
             replayPolicyAllowlistHasTabbedMove: replayPolicyAllowlist.includes('TABBED_PANE_MOVE_TAB'),
             replayPolicyAllowRoomsHasWorkspace: replayPolicyAllowRooms.includes('workspace.host'),
@@ -5892,9 +5890,9 @@
             ? recordReplay.getBus()
             : null;
         let log = bus && typeof bus.ensureRecordReplayLog === 'function'
-            ? bus.ensureRecordReplayLog('__CH_BUS_RECORDER_LOG__')
+            ? bus.ensureRecordReplayLog('__YM_BUS_RECORDER_LOG__')
             : recordReplay && typeof recordReplay.getRecorderLog === 'function'
-                ? recordReplay.getRecorderLog('__CH_BUS_RECORDER_LOG__')
+                ? recordReplay.getRecorderLog('__YM_BUS_RECORDER_LOG__')
                 : null;
         if (Array.isArray(log)) {
             log.length = 0;
@@ -5932,17 +5930,17 @@
             label: 'InspectorTabs recorder send selected data'
         });
         let recordedLog = recordReplay && typeof recordReplay.getRecorderLog === 'function'
-            ? recordReplay.getRecorderLog('__CH_BUS_RECORDER_LOG__')
+            ? recordReplay.getRecorderLog('__YM_BUS_RECORDER_LOG__')
             : log;
         let records = Array.isArray(recordedLog) ? recordedLog : [];
         let record = records[0] || null;
         let rawBody = record && record.raw && record.raw.body ? record.raw.body : null;
         let rawMeta = rawBody && rawBody.meta && typeof rawBody.meta === 'object' ? rawBody.meta : null;
         let summary = recordReplay && typeof recordReplay.getRecorderSummary === 'function'
-            ? recordReplay.getRecorderSummary('__CH_BUS_RECORDER_LOG__')
+            ? recordReplay.getRecorderSummary('__YM_BUS_RECORDER_LOG__')
             : null;
         let preflight = recordReplay && typeof recordReplay.getRecorderPreflight === 'function'
-            ? recordReplay.getRecorderPreflight('__CH_BUS_RECORDER_LOG__')
+            ? recordReplay.getRecorderPreflight('__YM_BUS_RECORDER_LOG__')
             : null;
         let restored = inspectorTabs && typeof inspectorTabs.selectContext === 'function'
             ? inspectorTabs.selectContext('panel')
@@ -10598,12 +10596,12 @@
                 if (root instanceof Element) {
                     root.remove();
                 }
-                delete window.__CH_REAL_DRAG_FIXTURE__;
+                delete window.__YM_REAL_DRAG_FIXTURE__;
                 return true;
             }
         };
 
-        window.__CH_REAL_DRAG_FIXTURE__ = fixture;
+        window.__YM_REAL_DRAG_FIXTURE__ = fixture;
         return fixture;
     }
 
@@ -18013,7 +18011,7 @@
     suites.full = suites.core
         .concat(suites['ui-regression']);
 
-    window.__CH_SMOKE_SCENARIOS__ = scenarios;
-    window.__CH_SMOKE_SUITES__ = suites;
-    window.__CH_SMOKE_DEFAULT_SUITE__ = suites.full.slice();
+    window.__YM_SMOKE_SCENARIOS__ = scenarios;
+    window.__YM_SMOKE_SUITES__ = suites;
+    window.__YM_SMOKE_DEFAULT_SUITE__ = suites.full.slice();
 })();

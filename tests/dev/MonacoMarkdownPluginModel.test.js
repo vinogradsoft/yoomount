@@ -120,9 +120,9 @@ function createFakeMonaco({
 async function loadPluginWithFakeMonaco(options = {}) {
     vi.resetModules();
     let fake = createFakeMonaco(options);
-    vi.doMock("monaco-editor/esm/vs/editor/editor.api", () => fake.monaco);
-    vi.doMock("monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution", () => ({}));
-    let module = await import("../../src/dev/monaco/MonacoMarkdownPlugin.js");
+    vi.doMock("monaco-editor/editor/editor.api", () => fake.monaco);
+    vi.doMock("monaco-editor/languages/definitions/markdown/register", () => ({}));
+    let module = await import("../../playground/monaco/MonacoMarkdownPlugin.js");
     return {
         ...fake,
         createPlugin: module.createPlugin

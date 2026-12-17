@@ -1,0 +1,32 @@
+name: Yoomount
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run smoke:package
+      - run: npm run smoke:examples
+      - run: npm run build:dev
+      - run: npm run smoke:ide
+      - run: npm run smoke:core
+      - run: npm run smoke:ui
+      - run: npm run smoke:external
+      - run: npm run smoke:markdown
+      - run: npm run smoke:dnd
