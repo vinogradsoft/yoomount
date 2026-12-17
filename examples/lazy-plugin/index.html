@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ленивая загрузка плагина · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./trail.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><a href="./">Начать заново ↻</a></header>
+    <main>
+        <h1>Ленивая загрузка плагина</h1>
+        <p>Выберите точки на карте. Первая команда запустит загрузку плагина, который построит маршрут.</p>
+        <div class="tools">
+            <button type="button" id="series" disabled>Отправить 4 точки</button>
+            <label><input type="checkbox" id="pause" checked autocomplete="off"> Пауза 5 с перед загрузкой</label>
+            <button type="button" id="skip" hidden>Пропустить паузу →</button>
+        </div>
+        <div class="demo">
+            <section class="map-panel">
+                <div class="heading"><h2>Маршрут</h2><output id="length">— км</output></div>
+                <div id="map" role="group" aria-label="Точки маршрута">
+                    <svg viewBox="0 0 600 360" aria-hidden="true">
+                        <polyline id="line" points=""></polyline>
+                    </svg>
+                </div>
+                <p id="itinerary">Здесь появится путь, который вернёт плагин.</p>
+            </section>
+            <section class="panel">
+                <div class="heading"><h2>RoutePlanner</h2><output id="state" role="status">Запуск</output></div>
+                <div class="stats">
+                    <div>Отправлено<strong id="sent">0</strong></div>
+                    <div>В буфере<strong id="buffer">0</strong></div>
+                    <div>Выполнено<strong id="done">0</strong></div>
+                </div>
+                <div class="files">
+                    <div><code>queue-worker.js</code>Работает</div>
+                    <div><code>route.manifest.js</code>Прочитан</div>
+                    <div><code>route.js</code>Ждёт команды</div>
+                </div>
+                <table>
+                    <thead><tr><th>Точка</th><th>Через Worker</th><th>Состояние</th></tr></thead>
+                    <tbody id="steps"></tbody>
+                </table>
+                <p id="hint" role="status">Читаем манифест плагина…</p>
+            </section>
+        </div>
+        <p class="note">Команда из буфера проходит через Worker дважды. Сначала её принимает суррогат, затем сам плагин. После загрузки хватает одного прохода.</p>
+    </main>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

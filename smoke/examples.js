@@ -41,6 +41,7 @@ async function run() {
     field.value = "one two three";
     field.dispatchEvent(new Event("input"));
     await until(() => element("output").textContent.endsWith(" 3"), "count words");
+    await checkLazyPlugin();
 
     await open("/examples/custom-component/", 'input[type="range"]');
     const range = element("input");
@@ -66,6 +67,51 @@ async function run() {
     await checkConversion();
     await checkCharts();
     for (const queue of ["local", "worker"]) await checkReplay(queue);
+}
+
+async function checkLazyPlugin() {
+    await open("/examples/lazy-plugin/", "#series:enabled");
+    const {Yoomount, __YM_BOOTSTRAP_DEBUG__} = frame.contentWindow;
+    const bus = __YM_BOOTSTRAP_DEBUG__.runtime.getBus();
+    const target = {pluginId: "RoutePlanner", instanceId: "trail"};
+    const runtime = bus.getDeferredPluginRuntime();
+    const resolve = () => bus.getPluginInstanceResolver().resolve(target);
+    const scripts = () => frame.contentDocument.querySelectorAll('script[src$="/route.js"]').length;
+    const commands = [];
+    const facts = [];
+    const queue = bus.getQueueTransport();
+    if (!(queue instanceof Yoomount.bus.WorkerQueueTransport) ||
+        !(resolve() instanceof Yoomount.bus.DeferredPluginEndpoint) || scripts() || frame.contentWindow.RoutePlanner) {
+        throw new Error("expected a deferred endpoint and an unloaded route plugin");
+    }
+    queue.addEventListener("message", ({data}) => {
+        if (data.name === "ADD_WAYPOINT") commands.push(data.meta.messageId);
+        if (data.name === "WAYPOINT_ADDED") facts.push(data.meta.points.at(-1).id);
+    });
+
+    element("#series").click();
+    await until(() => element("#buffer").textContent === "4" && !element("#skip").hidden, "buffer four points");
+    const buffer = runtime.getBufferedMessages(target);
+    if (scripts() || buffer.map(entry => entry.meta.point.id).join() !== "camp,spring,pass,peak" ||
+        runtime.getByInstanceId("trail").activationTrigger !== "ADD_WAYPOINT" ||
+        element("#line").getAttribute("points") || facts.length) throw new Error("the surrogate ran plugin code");
+
+    element("#skip").click();
+    await until(() => facts.length === 4, "deliver buffered commands to the loaded plugin");
+    const plugin = resolve();
+    const ids = buffer.map(entry => entry.meta.messageId);
+    if (!plugin || plugin.isDeferredEndpoint?.() || new Set(ids).size !== 4 ||
+        commands.join() !== ids.concat(ids).join() || facts.join() !== "camp,spring,pass,peak" ||
+        runtime.getBufferedMessages(target).length || element("#buffer").textContent !== "0" ||
+        element("#length").textContent !== "4,96 км" || element("#done").textContent !== "4") {
+        throw new Error("handoff must preserve command ids, order and distance");
+    }
+
+    element('[data-point="forest"]').click();
+    await until(() => facts.length === 5, "deliver a point directly after activation");
+    if (resolve() !== plugin || scripts() !== 1 || commands.length !== 9 || facts[4] !== "forest" ||
+        element("#forest").cells[1].textContent !== "1" || element("#camp").cells[1].textContent !== "2" ||
+        bus.getDispatchErrorLog().length) throw new Error("the active plugin must receive one command per click");
 }
 
 async function checkCharts() {

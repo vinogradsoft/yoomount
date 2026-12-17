@@ -37,7 +37,7 @@ const {frame} = await app.start(source);
 | `theme.templates` | [Индивидуальные шаблоны](../guides/themes.md), ключи совпадают с именами типов |
 | `styles.css` | Массив описаний дополнительных ссылок на CSS. Основной CSS удобно подключить в HTML |
 | `plugins.catalog` | Адреса манифестов и скриптов |
-| `plugins.assembly` | Экземпляры плагинов и правила их активации |
+| `plugins.assembly` | Экземпляры плагинов и правила их активации. Для [загрузки по первой команде](../guides/lazy-plugin.md) задайте `activation.eager: false` и настройте манифест |
 | `automation.recordReplay` | Настройки [записи и повтора команд](../guides/replay.md) |
 
 ## Компонент в дереве

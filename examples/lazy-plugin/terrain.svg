@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+    <defs>
+        <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M60 0H0V60" fill="none" stroke="#285a4c" stroke-opacity=".15"/>
+        </pattern>
+        <path id="hill" d="M-113-14C-78-66-73-99-26-84S24-79 53-73S121-19 104 10S69 71 40 68S9 101-20 87S-151 64-113-14Z"/>
+        <g id="mountain" stroke="#527e60" stroke-opacity=".45" stroke-width=".85">
+            <use href="#hill" fill="#a8cb9c"/>
+            <use href="#hill" transform="scale(.87)" fill="#9fc395"/>
+            <use href="#hill" transform="scale(.75)" fill="#96bd8e"/>
+            <use href="#hill" transform="scale(.63)" fill="#88b287"/>
+            <use href="#hill" transform="scale(.49)" fill="#81aa81"/>
+            <use href="#hill" transform="scale(.36)" fill="#7aa47a"/>
+            <use href="#hill" transform="scale(.22)" fill="#759d75"/>
+        </g>
+        <pattern id="trees" width="32" height="34" patternUnits="userSpaceOnUse">
+            <path d="M2 12 6 4l4 8M17 29l4-8 4 8" stroke="#4c886f" fill="none" stroke-width="1.6"/>
+        </pattern>
+    </defs>
+    <rect width="600" height="360" fill="#dbe5b9"/>
+    <path fill="#c6daa5" d="M0 0H600V360H360C522 320 506 236 410 215S270 159 163 166 92 240 0 261Z"/>
+    <use href="#mountain" transform="translate(39 8) rotate(-38) scale(1.15 2.04)"/>
+    <use href="#mountain" transform="translate(230 11) rotate(-28) scale(1.1 .64)"/>
+    <use href="#mountain" transform="translate(476 54) rotate(-26) scale(1.87 1.22)"/>
+    <use href="#mountain" transform="translate(126 375) rotate(10) scale(1.55 .92)"/>
+    <path fill="url(#trees)" d="M600 146Q500 167 448 233T407 360H600ZM0 110 100 120 145 181 39 201 0 241Z"/>
+    <g fill="#83c5ca" stroke="#5da6ab" stroke-width="1.4">
+        <path d="M170 111Q172 152 201 167T231 206Q224 229 280 240T332 287" fill="none" stroke-width="5"/>
+        <path d="M321 247Q359 232 398 264T381 332C357 340 336 316 288 328S233 303 261 290 305 290 321 247Z"/>
+    </g>
+    <path d="M-5 266Q81 231 118 188T244 145Q305 180 375 177T491 207 604 243" stroke="#fdf7da" stroke-width="5" fill="none"/>
+    <rect width="600" height="360" fill="url(#grid)"/>
+    <g transform="translate(27 30)" fill="#183d39">
+        <circle r="17" fill="#fdf7da" opacity=".84"/>
+        <path d="m0-13 7 22-7-4-7 4Z"/>
+    </g>
+    <path d="M18 327v5h50v-5" stroke="#183d39" stroke-width="2" fill="none"/>
+    <text x="43" y="348" text-anchor="middle" font-family="system-ui" font-size="13" font-weight="600" fill="#183d39">500 м</text>
+</svg>

@@ -30,6 +30,7 @@ const {frame, bus, config} = await app.start({
 - `config.getJsonObject()` возвращает исходные настройки запуска. Для просмотра изменений используйте снимок окна.
 - `bus.getSender().sendMessage(message)` отправляет [сообщение](../guides/messages.md).
 - `bus.getPluginInstanceResolver().resolve(target)` находит участника по адресу. У зарегистрированного через адаптер компонента метод `getComponent()` даёт сам компонент. У внешнего плагина есть собственный API.
+- `bus.getDeferredPluginRuntime()` даёт доступ к состоянию [лениво загружаемых плагинов](../guides/lazy-plugin.md). Вызовите `getByInstanceId(instanceId)` для проверки активации, `getBufferedMessages(target)` для просмотра ожидающих сообщений и `getBufferedSummary(target)` для счётчиков.
 
 ## Очередь, журнал и повтор
 
