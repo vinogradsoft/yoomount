@@ -83,11 +83,19 @@ export default defineConfig({
                     const sources = ["docs", "examples", "dist"].map(name => path.resolve(name) + path.sep);
                     server.watcher.add(sources);
                     let timer;
-                    server.watcher.on("change", file => {
+                    const regenerate = file => {
                         if (!sources.some(dir => file.startsWith(dir))) return;
                         clearTimeout(timer);
-                        timer = setTimeout(() => prepareDocs(), 120);
-                    });
+                        timer = setTimeout(() => {
+                            try {
+                                prepareDocs({watch: true});
+                            } catch (error) {
+                                server.config.logger.error(error.message);
+                            }
+                        }, 120);
+                    };
+                    server.watcher.on("change", regenerate).on("add", regenerate);
+                    server.httpServer?.once("close", () => clearTimeout(timer));
                 }
             }
         ]

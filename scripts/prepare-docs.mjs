@@ -122,11 +122,13 @@ function examplePage(item) {
     write("examples/" + item.id + ".md", page);
 }
 
-export function prepareDocs() {
+export function prepareDocs({watch = false} = {}) {
     // Copy the published surface only. A local IDE build may contain other plugins and private entries.
     const pack = JSON.parse(read("package.json"));
-    for (const file of pack.files.filter(name => name.startsWith("dist/"))) {
-        write("public/live/" + file, fs.readFileSync(file));
+    const assets = pack.files.filter(name => name.startsWith("dist/"));
+    // Webpack replaces dist/ before the schemas are ready. Keep the last complete demo while it rebuilds.
+    if (!watch || assets.every(file => fs.existsSync(file))) {
+        for (const file of assets) write("public/live/" + file, fs.readFileSync(file));
     }
     for (const file of ["yoomount.svg", "yoomount-dark.svg", "yoomount-icon.svg"]) {
         write("public/brand/" + file, fs.readFileSync("docs/assets/brand/" + file));
