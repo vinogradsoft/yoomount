@@ -1,3 +1,5 @@
 {
-  "presets": ["@babel/env"]
+  "presets": [["@babel/env", {
+    "targets": {"chrome": "110", "edge": "110", "firefox": "110", "safari": "16"}
+  }]]
 }

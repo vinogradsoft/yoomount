@@ -17,9 +17,8 @@ const referenceOnlyDependencies = [
 const localDevEntryPath = path.join(repoRoot, "src/dev-local.js");
 
 function createProductionConfig(env = {}) {
-    return createWebpackConfig(env, {
-        mode: "production"
-    });
+    const config = createWebpackConfig(env, {mode: "production"});
+    return Array.isArray(config) ? config[0] : config;
 }
 
 function createDevelopmentConfig(env = {}) {
@@ -130,6 +129,17 @@ function isDevReferenceEntryImport(importPath) {
 
 describe("webpack config", () => {
 
+    it("builds a native module next to the classic script without clearing the other artifacts", () => {
+        const [browser, esm] = createWebpackConfig({}, {mode: "production"});
+        expect(browser.entry.yoomount.library).toEqual({type: "window", name: "Yoomount"});
+        expect(esm.dependencies).toEqual([browser.name]);
+        expect(esm.entry).toBe(browser.entry.yoomount.import);
+        expect(esm.output).toMatchObject({
+            path: browser.output.path, module: true, filename: "yoomount.mjs", library: {type: "module"}
+        });
+        expect(esm.output.clean).not.toBe(true);
+    });
+
     it("builds platform core entries by default and reference entries only on dev target", () => {
         let coreConfig = createProductionConfig();
         let devConfig = createProductionConfig({target: "dev"});
@@ -192,7 +202,7 @@ describe("webpack config", () => {
         let sourceFiles = collectJavaScriptFiles(path.join(repoRoot, "src"));
 
         for (let dependencyName of referenceOnlyDependencies) {
-            expect(packageJson.dependencies[dependencyName]).toBeUndefined();
+            expect(packageJson.dependencies?.[dependencyName]).toBeUndefined();
             expect(collectCoreDependencyImports(sourceFiles, dependencyName)).toEqual([]);
         }
 

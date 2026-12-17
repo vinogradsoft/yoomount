@@ -69,7 +69,7 @@ async function defaultLoadModule(ref) {
         throw new Error("Plugin manifest ref requires src");
     }
 
-    return import(/* webpackIgnore: true */ importUrl);
+    return import(/* webpackIgnore: true */ /* @vite-ignore */ importUrl);
 }
 
 export default class PluginManifestModuleLoader {

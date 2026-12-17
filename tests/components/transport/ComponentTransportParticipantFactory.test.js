@@ -45,6 +45,16 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
 
 describe("ComponentTransportParticipantFactory", () => {
 
+    it("addresses a slider by its runtime name even if the class is minified", () => {
+        class A extends Slider {}
+        const slider = new A();
+        const adapter = new ComponentTransportParticipantFactory().create(slider);
+        expect(adapter.getPluginId()).toBe("Slider");
+        expect(adapter.getPluginId()).toBe(slider.createRuntimeTarget().pluginId);
+        slider.setRuntimePluginId("Hue");
+        expect(adapter.getPluginId()).toBe("Hue");
+    });
+
     it("creates canonical adapters for built-in domain owners", () => {
         let factory = new ComponentTransportParticipantFactory();
 

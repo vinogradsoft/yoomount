@@ -11,7 +11,7 @@ function createCoreEntries() {
             import: "./src/Yoomount.js",
             library: {
                 name: "Yoomount",
-                type: "var"
+                type: "window"
             }
         },
         "queue-worker": "./src/workers/QueueTransportWorker.js"
@@ -43,8 +43,14 @@ function createEntries(env = {}) {
 
 module.exports = (env = {}, option = {}) => {
     let isProd = option.mode === "production";
-    return {
+    const browser = {
+        name: "browser",
         entry: createEntries(env),
+        performance: shouldBuildDevEntries(env) ? false : {maxAssetSize: 1250000, maxEntrypointSize: 1250000},
+        optimization: {
+            // Keep the runtime import of a plugin URL intact when an application bundles the ESM file again.
+            minimizeOptions: {javascript: {compress: {passes: 2}, format: {comments: /webpackIgnore|@vite-ignore/}}}
+        },
         output: {
             path: path.resolve(__dirname, "./dist"),
             filename: "[name].js",
@@ -106,4 +112,23 @@ module.exports = (env = {}, option = {}) => {
         ],
         devtool: isProd ? false : "eval-source-map"
     };
+    if (!isProd || shouldBuildDevEntries(env)) return browser;
+
+    // Only the first compiler cleans dist and emits the stylesheet and the Worker.
+    return [browser, {
+        name: "esm",
+        dependencies: ["browser"],
+        entry: "./src/Yoomount.js",
+        module: browser.module,
+        performance: browser.performance,
+        optimization: browser.optimization,
+        experiments: {outputModule: true},
+        output: {
+            path: browser.output.path,
+            filename: "yoomount.mjs",
+            module: true,
+            library: {type: "module"}
+        },
+        devtool: false
+    }];
 };

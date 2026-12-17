@@ -10,7 +10,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 
 const expectedPublishedFiles = [
     "dist/yoomount.js",
-    "dist/yoomount.js.LICENSE.txt",
+    "dist/yoomount.mjs",
     "dist/queue-worker.js",
     "dist/yoomount.css",
     "README.md",
@@ -19,7 +19,7 @@ const expectedPublishedFiles = [
 
 const generatedDistFiles = new Set([
     "dist/yoomount.js",
-    "dist/yoomount.js.LICENSE.txt",
+    "dist/yoomount.mjs",
     "dist/queue-worker.js",
     "dist/yoomount.css"
 ]);
@@ -49,14 +49,17 @@ function isForbiddenPublishedPath(value) {
 
 describe("package public surface", () => {
 
-    it("exposes only the browser runtime bundle as package entrypoint", () => {
-        expect(packageJson.main).toBe("dist/yoomount.js");
-        expect(packageJson.browser).toBe("dist/yoomount.js");
+    it("resolves package imports to ESM and provides a standalone script for plain HTML", () => {
+        expect(packageJson.main).toBe("./dist/yoomount.mjs");
+        expect(packageJson.module).toBe(packageJson.main);
+        expect(packageJson.unpkg).toBe("./dist/yoomount.js");
+        expect(packageJson.jsdelivr).toBe(packageJson.unpkg);
         expect(packageJson.exports).toEqual({
             ".": {
-                browser: "./dist/yoomount.js",
-                default: "./dist/yoomount.js"
+                import: "./dist/yoomount.mjs",
+                default: "./dist/yoomount.mjs"
             },
+            "./yoomount.js": "./dist/yoomount.js",
             "./package.json": "./package.json",
             "./yoomount.css": "./dist/yoomount.css",
             "./queue-worker.js": "./dist/queue-worker.js"

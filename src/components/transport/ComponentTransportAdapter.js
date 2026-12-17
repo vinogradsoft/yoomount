@@ -31,13 +31,9 @@ export default class ComponentTransportAdapter {
             }
         }
 
-        if (component != null && component.constructor != null && typeof component.constructor.name === "string") {
-            return component.constructor.name;
-        }
-
-        return component != null && typeof component.getName === "function"
-            ? component.getName()
-            : null;
+        // Match Component.createRuntimeTarget even when a bundler renames the class.
+        const name = component?.getName?.();
+        return typeof name === "string" && name.length > 0 ? name : component?.constructor?.name ?? null;
     }
 
     getName() {

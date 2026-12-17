@@ -3,6 +3,8 @@ const http = require("http");
 const os = require("os");
 const path = require("path");
 const {spawn, spawnSync} = require("child_process");
+const {gzipSync} = require("node:zlib");
+const webpack = require("webpack");
 
 function parseArgs(argv) {
     let args = {
@@ -53,7 +55,7 @@ function getMimeType(filePath) {
     if (ext === ".html") {
         return "text/html; charset=utf-8";
     }
-    if (ext === ".js") {
+    if (ext === ".js" || ext === ".mjs") {
         return "application/javascript; charset=utf-8";
     }
     if (ext === ".json") {
@@ -271,6 +273,43 @@ function createConsumerHtml(installedPackageDir) {
         </script></body>`);
 }
 
+async function buildModuleConsumers(consumerDir, site) {
+    fs.copyFileSync(path.resolve(__dirname, "../tests/fixtures/package-consumer/app.js"), path.join(consumerDir, "app.js"));
+    const stats = await new Promise((resolve, reject) => webpack({
+        context: consumerDir,
+        entry: "./app.js",
+        mode: "development",
+        devtool: false,
+        output: {filename: "consumer.js", path: site},
+        module: {rules: [{test: /\.css$/, use: [require.resolve("style-loader"), require.resolve("css-loader")]}]}
+    }, (error, result) => error ? reject(error) : resolve(result)));
+    if (stats.hasErrors() || stats.hasWarnings()) {
+        throw new Error(stats.toString({all: false, errors: true, warnings: true}));
+    }
+    const page = `<!doctype html><body><pre id="package-smoke-report">{}</pre>
+        <script>window.finish = report => {
+            document.body.dataset.packageSmokeStatus = report.ok ? "ok" : "failed";
+            document.querySelector("pre").textContent = JSON.stringify(report);
+        };</script>`;
+    fs.writeFileSync(path.join(site, "fixture.manifest.js"), 'export default {identity: {id: "Notes"}};');
+    fs.writeFileSync(path.join(site, "webpack.html"), page + '<script src="consumer.js"></script>');
+    fs.writeFileSync(path.join(site, "esm.html"), page + `<script type="module">
+        import {app} from "./dist/yoomount.mjs";
+        const {frame} = await app.startDefaultYoomountApp();
+        finish({ok: !window.Yoomount && frame.getHtml().get().isConnected});
+    </script>`);
+}
+
+function measureBundles(site) {
+    const sizes = {};
+    for (const name of ["yoomount.js", "yoomount.mjs"]) {
+        const bytes = gzipSync(fs.readFileSync(path.join(site, "dist", name))).length;
+        if (bytes > 250 * 1024) throw new Error(name + " exceeds 250 KiB gzip: " + bytes);
+        sizes[name] = bytes;
+    }
+    return sizes;
+}
+
 async function main() {
     let args = parseArgs(process.argv.slice(2));
     let repoRoot = path.resolve(__dirname, "..");
@@ -334,12 +373,16 @@ async function main() {
         const site = path.join(consumerDir, "site");
         fs.cpSync(path.join(installedPackageDir, "dist"), path.join(site, "dist"), {recursive: true});
         fs.writeFileSync(path.join(site, "index.html"), createConsumerHtml(installedPackageDir));
+        await buildModuleConsumers(consumerDir, site);
         serverRef = await createStaticServer(site);
-        let browserResult = await runChrome(serverRef.origin + "/index.html", args.chromePath);
-        let parsedBrowserReport = parseBrowserReport(browserResult.dom);
-
-        if (parsedBrowserReport.status !== "ok" || parsedBrowserReport.report.ok !== true) {
-            throw new Error("Browser consumer smoke failed:\n" + JSON.stringify(parsedBrowserReport.report, null, 2));
+        const checks = {};
+        for (const name of ["index", "esm", "webpack"]) {
+            const result = await runChrome(serverRef.origin + "/" + name + ".html", args.chromePath);
+            const {status, report} = parseBrowserReport(result.dom);
+            if (status !== "ok" || report.ok !== true) {
+                throw new Error(name + " consumer failed:\n" + JSON.stringify(report, null, 2) + "\n" + result.stderr.slice(-800));
+            }
+            checks[name] = report;
         }
 
         process.stdout.write(JSON.stringify({
@@ -347,7 +390,10 @@ async function main() {
             tempRoot: args.keepTemp ? tempRoot : null,
             tarball: path.basename(tarballPath),
             entryCount: installedFiles.length,
-            browser: parsedBrowserReport.report
+            gzipBytes: measureBundles(site),
+            browser: checks.index,
+            esm: checks.esm,
+            webpack: checks.webpack
         }, null, 2) + "\n");
     } finally {
         if (serverRef != null) {

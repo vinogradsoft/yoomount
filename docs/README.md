@@ -29,6 +29,8 @@
 
 ## Под рукой
 
+[Что входит в стабильный API](reference/stability.md)
+
 [Публичный API](reference/api.md) · [Поля конфигурации](reference/config.md) · [Роли в шаблонах](reference/templates.md) · [Методы и состояния DnD](reference/dnd.md) · [Если что-то не работает](troubleshooting.md)
 
 В [каталоге примеров](../examples/README.md) рядом с каждой задачей есть ссылка на работающий код. Для изменения самой библиотеки пригодятся [инструкция по разработке](../CONTRIBUTING.md) и [обзор архитектуры](contributing/architecture.md).

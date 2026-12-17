@@ -20,20 +20,23 @@
         "plugins",
         "drag-and-drop"
     ],
-    "main": "dist/yoomount.js",
-    "browser": "dist/yoomount.js",
+    "main": "./dist/yoomount.mjs",
+    "module": "./dist/yoomount.mjs",
+    "unpkg": "./dist/yoomount.js",
+    "jsdelivr": "./dist/yoomount.js",
     "exports": {
         ".": {
-            "browser": "./dist/yoomount.js",
-            "default": "./dist/yoomount.js"
+            "import": "./dist/yoomount.mjs",
+            "default": "./dist/yoomount.mjs"
         },
+        "./yoomount.js": "./dist/yoomount.js",
         "./package.json": "./package.json",
         "./yoomount.css": "./dist/yoomount.css",
         "./queue-worker.js": "./dist/queue-worker.js"
     },
     "files": [
         "dist/yoomount.js",
-        "dist/yoomount.js.LICENSE.txt",
+        "dist/yoomount.mjs",
         "dist/queue-worker.js",
         "dist/yoomount.css",
         "README.md",
@@ -76,17 +79,19 @@
         "smoke:examples": "node scripts/run-smoke.js --examples",
         "prepack": "npm run build"
     },
-    "dependencies": {},
     "devDependencies": {
         "@babel/core": "^7.29.20",
         "@babel/preset-env": "^7.29.20",
+        "@playwright/test": "^1.66.0",
         "@vitest/coverage-v8": "^4.1.12",
+        "ajv": "^8.20.0",
         "babel-loader": "^10.1.1",
         "css-loader": "^7.1.5",
         "html-loader": "^5.1.0",
         "jsdom": "^31.3.0",
         "monaco-editor": "^0.58.0",
         "style-loader": "^4.0.0",
+        "typescript": "^7.0.2",
         "vitest": "^4.1.12",
         "webpack": "^5.113.0",
         "webpack-cli": "^7.3.3",

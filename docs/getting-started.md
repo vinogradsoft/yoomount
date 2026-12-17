@@ -58,6 +58,21 @@ function page(heading) {
 
 Для страницы без сборщика выполните `npm run build`. Скопируйте `dist/yoomount.js` и `dist/yoomount.css` в доступную по HTTP папку сайта. Обновите пути в [HTML примера](../examples/basic-editor/index.html), положите рядом `main.js`. Серверу не нужен доступ к исходникам библиотеки.
 
-Если вы подключаете библиотеку через npm из локального архива, в каталоге Yoomount выполните `npm pack`. Затем в каталоге своего приложения выполните `npm install /путь/к/yoomount-1.0.0.tgz`, подставив имя созданного архива. Из `node_modules/yoomount/dist/` в статические файлы сайта попадут те же два файла. Дополнительный `queue-worker.js` нужен только при [выборе Worker](guides/queue.md).
+## Если проект использует сборщик
+
+В каталоге Yoomount выполните `npm pack`. Затем в каталоге своего приложения выполните `npm install /путь/к/yoomount-1.0.0.tgz`, подставив имя созданного архива. Добавьте в точку входа приложения импорт модуля и стилей. В Webpack для импорта CSS подойдут `style-loader` и `css-loader`.
+
+```js
+import {app} from "yoomount";
+import "yoomount/yoomount.css";
+
+const {frame} = await app.startYoomountApp({
+    layout: {children: [{component: "ProgressBar", role: "center", state: {value: 65}}]}
+});
+```
+
+Появится шкала, заполненная на 65%. Чтобы перенести сюда записную книжку, подставьте `tabs` вместо объекта шкалы. [Для отдельной очереди](guides/queue.md) Webpack может включить Worker в сборку по ссылке `new URL("yoomount/queue-worker.js", import.meta.url).href`. Для локальной очереди этот файл не нужен.
+
+Если внешний плагин ожидает `window.Yoomount`, переведите его на импорт из той же копии библиотеки или перед подключением скрипта явно передайте ему объект `import * as Yoomount from "yoomount"` через `window.Yoomount = Yoomount`. [Другие варианты подключения](reference/stability.md).
 
 **Дальше** — [как закрывать вкладки из кода](components/tabs.md) и [как разделить окно](components/layout.md).
