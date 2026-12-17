@@ -485,6 +485,7 @@ export default class ComponentUI {
             }
 
             component.transform(component);
+            this.syncVisibility(component);
         } catch (error) {
             this.restoreFailedRebuild(component, {
                 wasInserted: wasInserted,
@@ -820,18 +821,17 @@ export default class ComponentUI {
     }
 
     componentVisible(event) {
-        let component = event.getSource();
-        let html = component.getHtml();
-        if (html) {
-            $(html).css('display', '');
-        }
+        this.syncVisibility(event.getSource());
     }
 
     componentHidden(event) {
-        let component = event.getSource();
+        this.syncVisibility(event.getSource());
+    }
+
+    syncVisibility(component) {
         let html = component.getHtml();
         if (html) {
-            $(html).css('display', 'none');
+            $(html).css('display', component.isVisible() ? '' : 'none');
         }
     }
 

@@ -54,23 +54,15 @@ export default class TabContainerUI extends ComponentUI {
     installDomListeners(component) {
         let id = "#" + component.getId();
         $(id + ' [data-ym-role="tabs-list"]').on("click", '[data-ym-role="tab-root"]', {component: component}, this.executeHandle);
+        this.installOverflowController(component);
+        this.installContextMenuController(component);
     }
 
     uninstallDomListeners(component) {
         let id = "#" + component.getId();
         $(id + ' [data-ym-role="tabs-list"]').off("click", '[data-ym-role="tab-root"]', this.executeHandle);
-    }
-
-    htmlInserted(component) {
-        super.htmlInserted(component);
-        this.installOverflowController(component);
-        this.installContextMenuController(component);
-    }
-
-    htmlRemoved(component) {
         this.uninstallContextMenuController(component);
         this.uninstallOverflowController(component);
-        super.htmlRemoved(component);
     }
 
     executeHandle(e) {

@@ -298,6 +298,16 @@ export default class Container extends Component {
         return changed;
     }
 
+    refreshUiAvailability() {
+        let changed = super.refreshUiAvailability();
+        if (changed) {
+            for (let child of this.getChildComponents()) {
+                child.refreshUiAvailability();
+            }
+        }
+        return changed;
+    }
+
     removeFromDocument() {
         let changed = super.removeFromDocument();
         for (let component of this.components) {

@@ -28,6 +28,30 @@ function appendRoot(component) {
 }
 
 describe("Menu and popup UI", () => {
+    it("closes a button popup when its shared model is disabled through another controller", () => {
+        let button = new IconButton(), peer = new IconButton();
+        peer.setModel(button.getModel());
+        let popup = new PopUpMenu(), leaf = new MenuItem();
+        popup.add(leaf); button.setMenu(popup);
+        appendRoot(button); button.insertToDocument();
+        let manager = new MenuManager(); manager.setComponent(button);
+        button.setSelected(true);
+        expect(popup.isVisible()).toBe(true);
+
+        peer.setEnable(false);
+
+        expect(popup.isVisible()).toBe(false);
+        expect(button.isUiAvailable()).toBe(false);
+        manager.openMenu();
+        expect(popup.isVisible()).toBe(false);
+        peer.setEnable(true);
+        expect(button.isUiAvailable()).toBe(true);
+        expect(popup.isVisible()).toBe(false);
+        button.setSelected(true);
+        expect(popup.isVisible()).toBe(true);
+        manager.setComponent(null); button.removeFromDocument();
+    });
+
 
     it("renders menu item content and switches info area to submenu arrow when popup is attached", () => {
         let item = new MenuItem();

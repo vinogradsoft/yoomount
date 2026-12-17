@@ -62,6 +62,43 @@ class SlottedTestContainer extends Container {
 }
 
 describe("Component and Container", () => {
+    it("notifies effective UI availability through direct owners without changing child visibility or document state", () => {
+        let outer = new TestContainer(), inner = new TestContainer(), child = new TestComponent();
+        outer.add(inner); inner.add(child); outer.insertToDocument();
+        let events = [];
+        let ownVisibility = {componentVisible: vi.fn(), componentHidden: vi.fn()};
+        let documentEvents = {insert: vi.fn(), remove: vi.fn()};
+        child.addComponentChangeListener(ownVisibility);
+        child.addComponentChangeListener({componentUiAvailabilityChanged(event) {
+            events.push({source: event.getSource(), available: event.getValue()});
+        }});
+        child.addDocumentChangedListener(documentEvents);
+
+        outer.setVisible(false);
+        outer.setVisible(false);
+        expect(child.isUiAvailable()).toBe(false);
+        expect(child.isVisible()).toBe(true);
+        expect(child.isDocumentInserted()).toBe(true);
+        outer.setVisible(true);
+        expect(child.isUiAvailable()).toBe(true);
+        expect(events).toEqual([{source: child, available: false}, {source: child, available: true}]);
+        for (let listener of [...Object.values(ownVisibility), ...Object.values(documentEvents)]) {
+            expect(listener).not.toHaveBeenCalled();
+        }
+
+        let hidden = new TestContainer();
+        hidden.setVisible(false); hidden.insertToDocument();
+        hidden.add(inner);
+        expect(child.isUiAvailable()).toBe(false);
+        hidden.setVisible(true);
+        expect(child.isUiAvailable()).toBe(true);
+        child.setVisible(false);
+        hidden.setVisible(false); hidden.setVisible(true);
+        expect(child.isVisible()).toBe(false);
+        expect(child.isUiAvailable()).toBe(false);
+        hidden.removeFromDocument();
+    });
+
 
     it("preserves the developer-facing base component API", () => {
         let component = new TestComponent();

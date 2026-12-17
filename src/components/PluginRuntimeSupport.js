@@ -31,6 +31,8 @@ export default class PluginRuntimeSupport {
         this.component = component;
         this.stateAccept = false;
         this.stateSubscribe = false;
+        this.acceptPlugin = null;
+        this.subscribePlugin = null;
         this.handler = new PluginRuntimeHandler(this);
         component.addPropertyChangeListener(this.handler);
         component.addDocumentChangedListener(this.handler);
@@ -52,8 +54,8 @@ export default class PluginRuntimeSupport {
             this.invokePluginHook(oldPlugin, "terminate", [component, hostContext]);
 
             let lifecycle = this.resolveLifecycleState(oldPlugin, {
-                visible: visible,
-                inserted: inserted
+                visible: false,
+                inserted: false
             });
             this.traceLifecycle("PLUGIN_RUNTIME_PLUGIN_DETACHED", oldPlugin, visible, inserted, false, lifecycle);
             this.pushAcceptState(oldPlugin, lifecycle.accept);
@@ -229,6 +231,10 @@ export default class PluginRuntimeSupport {
     }
 
     pushAcceptState(plugin, state) {
+        if (this.acceptPlugin !== plugin) {
+            this.acceptPlugin = plugin;
+            this.setStateAccept(false);
+        }
         if (this.getStateAccept() === state) {
             return false;
         }
@@ -238,6 +244,10 @@ export default class PluginRuntimeSupport {
     }
 
     pushSubscribeState(plugin, state) {
+        if (this.subscribePlugin !== plugin) {
+            this.subscribePlugin = plugin;
+            this.setStateSubscribe(false);
+        }
         if (this.getStateSubscribe() === state) {
             return false;
         }

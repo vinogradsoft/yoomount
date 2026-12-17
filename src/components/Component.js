@@ -58,6 +58,7 @@ export default class Component {
         this.html;
         this.menu = null;
         this.visible = true;
+        this.lastUiAvailability = false;
         this.componentListeners = new Map();
         this.role = null;
         this.roleTemplate = null;
@@ -507,6 +508,7 @@ export default class Component {
         this.parent = parent;
         let event = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
         this.contextSupport.getSupport(this).executeEvent(event);
+        this.refreshUiAvailability();
     }
 
     getParent() {
@@ -587,6 +589,7 @@ export default class Component {
                 listener.remove(event);
             }
         }
+        this.refreshUiAvailability();
         return true;
     }
 
@@ -601,6 +604,7 @@ export default class Component {
                 listener.insert(event);
             }
         }
+        this.refreshUiAvailability();
         return true;
     }
 
@@ -737,11 +741,34 @@ export default class Component {
         } else {
             this.fireComponentHide();
         }
+        this.refreshUiAvailability();
         return true;
     }
 
     isVisible() {
         return this.visible === true;
+    }
+
+    isUiAvailable() {
+        let parent = this.getParent();
+        return this.isDocumentInserted() && this.isVisible()
+            && (typeof this.isEnable !== "function" || this.isEnable() !== false)
+            && (parent == null || parent.isUiAvailable());
+    }
+
+    refreshUiAvailability() {
+        let available = this.isUiAvailable();
+        if (available === this.lastUiAvailability) {
+            return false;
+        }
+        this.lastUiAvailability = available;
+        let event = new ComponentEvent(this, {}, 'UI_AVAILABILITY', available);
+        for (let listener of this.componentListeners.values()) {
+            if (typeof listener.componentUiAvailabilityChanged === "function") {
+                listener.componentUiAvailabilityChanged(event);
+            }
+        }
+        return true;
     }
 
     fireComponentVisible() {

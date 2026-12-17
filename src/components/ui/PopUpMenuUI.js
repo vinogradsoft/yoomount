@@ -42,12 +42,32 @@ export default class PopUpMenuUI extends ComponentUI {
         super.createHtml(component);
     }
 
+    rebuildHtml(component) {
+        let manager = component.getMenuManager();
+        let rebind = component.isDocumentInserted() && manager != null;
+        if (rebind) {
+            manager.deletePopupMenu(component);
+        }
+        try {
+            return super.rebuildHtml(component);
+        } finally {
+            if (rebind) {
+                manager.insertPopupMenu(component);
+            }
+        }
+    }
+
     location(point, menu) {
         let html = menu.getHtml();
         $(html).css({
             "left": point.getX() + 'px',
             "top": point.getY() + 'px'
         });
+    }
+
+    transform(component) {
+        setStateFlag(component.getHtml(), "open", component.isVisible());
+        this.location(component.getLocation(), component);
     }
 
     installDomListeners(component) {

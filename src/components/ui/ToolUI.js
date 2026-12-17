@@ -56,6 +56,21 @@ export default class ToolUI extends ComponentUI {
         super.createHtml(component);
     }
 
+    rebuildHtml(component) {
+        let manager = component.getMenuManager?.();
+        let rebind = component.isDocumentInserted() && manager?.getComponent() === component;
+        if (rebind) {
+            manager.deleteComponent(component);
+        }
+        try {
+            return super.rebuildHtml(component);
+        } finally {
+            if (rebind) {
+                manager.insertComponent(component);
+            }
+        }
+    }
+
     installDomListeners(component) {
         $("#" + component.getId()).on('click', {component: component}, this.handleAction);
     }

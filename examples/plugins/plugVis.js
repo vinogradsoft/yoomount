@@ -98,12 +98,10 @@ function createPlugVisInstance() {
 
         accept(e) {
             let name = e.name;
-            if (name === "COMMAND") {
-                $("#" + this.container.getId() + " option[value=1]").prop("selected", true);
-            } else if (name === "COMMAND1") {
-                $("#" + this.container.getId() + " option[value=2]").prop("selected", true);
-            } else if (name === "COMMAND2") {
-                $("#" + this.container.getId() + " option[value=3]").prop("selected", true);
+            let values = {COMMAND: "1", COMMAND1: "2", COMMAND2: "3"};
+            let select = this.container.getHtml()?.querySelector("select");
+            if (select != null && Object.hasOwn(values, name)) {
+                select.value = values[name];
             }
 
             this.sender.sendMessage({

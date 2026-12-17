@@ -205,6 +205,30 @@ Their lifecycle and positioning belong to:
 - the UI-owned controller/service
 - or a dedicated interaction manager
 
+`Component.isUiAvailable()` describes effective local UI availability: the
+component is document-inserted, locally visible, enabled when it exposes
+`isEnable()`, and its direct parent is available. This does not change the
+component's own `isVisible()` value or any external runtime profile.
+`componentUiAvailabilityChanged(event)` is delivered to component listeners
+when this derived value changes. Containers refresh their direct children;
+each child handles its own attachments and propagates to its own children.
+Menu managers observe their owner and menu items instead of inspecting
+ancestor DOM or changing descendant visibility. Showing an owner again does
+not reopen a dismissed popup.
+
+The tab context menu controller observes the availability of its `TabContainer`
+and dismisses its popup when the owner becomes unavailable. Modal focus isolation
+also requires effective UI availability. Hiding an ancestor releases the modal's
+focus ownership while retaining its own open state; showing the ancestor restores
+focus isolation for the still-open dialog, including nested dialogs.
+
+Visibility, document and parent transitions refresh availability automatically.
+Components whose models provide enabled state must also call
+`refreshUiAvailability()` from their model-change handler, including model
+replacement. `Tool` and `AbstractButton` do this for shared models as well as
+changes made through their own controller. Runtime accept/subscription policy
+continues to use its explicit runtime profile and lifecycle contract.
+
 ## Rendering rules
 
 ### `UI.transform(...)`
@@ -606,6 +630,10 @@ This is intended for initialization/configuration. Runtime `setRoleTemplate()`
 is a separate rebuild path and should not become the primary theming mechanism.
 Custom templates must keep the component contract markers needed by the
 component UI, DnD, menu/popup attachment, and child-role projection.
+
+An explicit runtime rebuild preserves component/model state and direct child
+DOM, reprojects visibility and content, and rebinds the owner's DOM controllers.
+It does not emit document insert/remove events for the retained component tree.
 
 The runtime JSON config may also declare the same template replacement under
 `theme.templates` before component construction:

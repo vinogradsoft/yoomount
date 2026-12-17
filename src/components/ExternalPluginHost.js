@@ -220,7 +220,12 @@ export default class ExternalPluginHost extends Container {
 
         let event = new PropertyEvent(this, "HOSTED_RUNTIME_PROFILE_CHANGED", oldValue, this.hostedRuntimeProfile);
         this.contextSupport.getSupport(this).executeEvent(event);
-        this.bindTarget();
+        let container = this.pluginContainer;
+        if (container instanceof Plugin) {
+            container.setRuntimeProfile(this.getPluginEmbedding().resolveRuntimeProfile(
+                this.getTarget(), container.getPluginDefinition()
+            ));
+        }
         return true;
     }
 
@@ -294,6 +299,9 @@ export default class ExternalPluginHost extends Container {
 
         let oldValue = this.target;
         let changed = !isSameHostedPluginRef(oldValue, target);
+        if (changed) {
+            this.clearHostedPlugin();
+        }
         this.target = target;
         if (changed) {
             let event = new PropertyEvent(this, "HOSTED_PLUGIN_TARGET_CHANGED", oldValue, this.getTarget());
@@ -303,12 +311,6 @@ export default class ExternalPluginHost extends Container {
         let bound = this.isVisible()
             ? this.bindTarget({activateDeferred: activateDeferred})
             : false;
-        if (changed && !this.isVisible() && this.pluginContainer != null) {
-            this.clearHostedPlugin();
-        }
-        if (bound !== true && changed && this.isVisible()) {
-            this.clearHostedPlugin();
-        }
         return changed || bound;
     }
 
@@ -322,8 +324,8 @@ export default class ExternalPluginHost extends Container {
             return false;
         }
 
-        this.target = null;
         this.clearHostedPlugin();
+        this.target = null;
         let event = new PropertyEvent(this, "HOSTED_PLUGIN_TARGET_CHANGED", oldValue, null);
         this.contextSupport.getSupport(this).executeEvent(event);
         return true;

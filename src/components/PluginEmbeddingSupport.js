@@ -141,7 +141,11 @@ export default class PluginEmbeddingSupport {
         let pluginDefinition = this.getPluginDefinition(target);
         let runtimeProfile = this.resolveRuntimeProfile(target, pluginDefinition);
 
-        let pluginContainer = currentContainer instanceof Plugin
+        let reuseContainer = currentContainer instanceof Plugin && currentContainer.getPlugin() === plugin;
+        if (currentContainer instanceof Plugin && !reuseContainer) {
+            this.clearPluginContainer(currentContainer);
+        }
+        let pluginContainer = reuseContainer
             ? currentContainer
             : this.createPluginContainer(plugin, {
                 pluginDefinition: pluginDefinition,

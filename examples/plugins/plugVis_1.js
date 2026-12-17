@@ -90,39 +90,52 @@ function createPeenToolInstance() {
         },
 
         onEventListeners() {
-            $(".cmln-tab-page").hover(function (e) {
-                let rect = $(e.target)[0].getBoundingClientRect();
-                let p = '<div id="g2" class="cmln-rect2" style="display:none;"></div>';
-                $("body").append(p);
-                $("#g2").css({
-                    top: rect.top + "px",
-                    left: rect.left + "px",
-                    width: rect.width + "px",
-                    height: rect.height + "px"
-                });
-                $("#g2").css("display", "");
-            }, function () {
-                $("#g2").remove();
+            this.offEventListeners();
+            this.hoverListeners = Array.from(document.querySelectorAll(".cmln-tab-page"), (element) => {
+                let enter = (e) => {
+                    let rect = e.target.getBoundingClientRect();
+                    document.getElementById("g2")?.remove();
+                    let overlay = document.createElement("div");
+                    overlay.id = "g2";
+                    overlay.className = "cmln-rect2";
+                    Object.assign(overlay.style, {
+                        top: rect.top + "px",
+                        left: rect.left + "px",
+                        width: rect.width + "px",
+                        height: rect.height + "px"
+                    });
+                    document.body.append(overlay);
+                };
+                let leave = () => document.getElementById("g2")?.remove();
+                element.addEventListener("mouseenter", enter);
+                element.addEventListener("mouseleave", leave);
+                return {element, enter, leave};
             });
         },
 
         offEventListeners() {
-            $("#g2").remove();
+            for (let {element, enter, leave} of this.hoverListeners || []) {
+                element.removeEventListener("mouseenter", enter);
+                element.removeEventListener("mouseleave", leave);
+            }
+            this.hoverListeners = [];
+            document.getElementById("g2")?.remove();
         },
 
         componentVisible(e) {
             let comp = e.getSource();
             let html = comp.getHtml();
-            $(html).appendTo("body");
-            $("#" + comp.getId()).addClass("cmln-show");
+            if (html != null) {
+                document.body.append(html);
+                html.classList.add("cmln-show");
+            }
             comp.insertToDocument();
         },
 
         componentHiden(e) {
             let comp = e.getSource();
             if (comp.isDocumentInserted()) {
-                comp.html = $("#" + comp.getId()).clone();
-                $("#" + comp.getId()).remove();
+                comp.getHtml()?.remove();
                 comp.removeFromDocument();
             }
         }

@@ -112,12 +112,14 @@ class Handler {
             }
             let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
+            this.component.refreshUiAvailability();
         }
         this.component.transform(this.component);
     }
 
     stateChanged(event) {
         this.component.transform(this.component);
+        this.component.refreshUiAvailability();
     }
 
 }

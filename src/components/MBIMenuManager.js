@@ -18,38 +18,16 @@ export default class MBIMenuManager extends MenuManager {
 
     insertComponent(component, domEvent) {
         $("#" + component.getId()).on('blur', {component: component, menuBar: this.menuBar, menuManager: this}, this.componentHandler);
+        this.installKeyboardListeners(component);
     }
 
     componentHandler(domEvent) {
         let menuManager = domEvent.data.menuManager;
-        let menuBar = domEvent.data.menuBar;
-        let element = this;
-        let apply = function (target) {
-            let menuBarRelated = menuManager.isMenuBarRelatedTarget(target);
-            let popupRelated = menuManager.isPopupRelatedTarget(target);
-
-            if (!popupRelated && !menuBarRelated) {
-                if (menuBar != null && typeof menuBar.clearSelection === 'function') {
-                    menuBar.clearSelection();
-                }
-                return true;
-            }
-
-            $(element).focus();
-            return false;
-        };
-
-        if (domEvent.relatedTarget == null) {
-            setTimeout(function () {
-                apply(document.activeElement);
-            }, 0);
-            return true;
-        }
-
-        return apply(domEvent.relatedTarget);
+        menuManager.handleFocusChange(domEvent);
     }
 
     insertPopupMenu(component, domEvent) {
+        this.installKeyboardListeners(component);
         $("#" + component.getId()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: component, menuBar: this.menuBar},
             this.popupHandler);
@@ -85,10 +63,12 @@ export default class MBIMenuManager extends MenuManager {
 
     deleteComponent(component, domEvent) {
         $("#" + component.getId()).off('blur', this.componentHandler);
+        this.uninstallKeyboardListeners(component);
     }
 
     deletePopupMenu(component, domEvent) {
         $("#" + component.getId()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
+        this.uninstallKeyboardListeners(component);
     }
 
     isMenuBarRelatedTarget(target) {
@@ -96,6 +76,6 @@ export default class MBIMenuManager extends MenuManager {
         if (!node || typeof node.closest !== 'function') {
             return false;
         }
-        return !!node.closest('[data-ym-role="menu-bar-item-root"]');
+        return this.menuBar != null && document.getElementById(this.menuBar.getId())?.contains(node) === true;
     }
 }

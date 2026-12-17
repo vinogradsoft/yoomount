@@ -976,6 +976,10 @@ class ModelHandler {
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
+        if (name === 'ROLE_TEMPLATE_CHANGED') {
+            // ComponentUI validates and projects the replacement template.
+            return;
+        }
 
         if (name === this.component.contextSupport.COMPONENT_ADDED) {
             let tab = propertyEvent.getNewValue();

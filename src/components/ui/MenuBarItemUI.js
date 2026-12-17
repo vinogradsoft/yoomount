@@ -29,6 +29,24 @@ export default class MenuBarItemUI extends ToolUI {
         return MENU_BAR_ITEM_ROLE_TEMPLATE;
     }
 
+    transform(component) {
+        super.transform(component);
+        let root = component.getHtml()?.get();
+        if (root == null) {
+            return;
+        }
+        this.renderLabel(component, this.normalizeHtmlContent(component.getLabel()));
+        root.tabIndex = component.isEnable() ? 0 : -1;
+        root.setAttribute("aria-disabled", String(!component.isEnable()));
+        if (component.getMenu() != null) {
+            root.setAttribute("aria-haspopup", "menu");
+            root.setAttribute("aria-expanded", String(component.isSelected()));
+        } else {
+            root.removeAttribute("aria-haspopup");
+            root.removeAttribute("aria-expanded");
+        }
+    }
+
     installListeners(component) {
         component.addPropertyChangeListener(this);
     }

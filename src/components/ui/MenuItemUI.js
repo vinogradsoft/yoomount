@@ -61,7 +61,17 @@ export default class MenuItemUI extends ToolUI {
         if (!model) {
             return;
         }
+        if (!component.hasCustomContent()) {
+            this.renderLabel(component, html);
+            this.renderIcon(component, html);
+            if (component.getMenu() != null) {
+                this.renderArrow(html);
+            } else {
+                this.renderLabelInfo(component, html);
+            }
+        }
         let enabled = model.isEnabled();
+        html?.get()?.setAttribute("aria-disabled", String(!enabled));
 
         if (enabled) {
             setStateFlag(html, "disabled", false);
@@ -98,54 +108,29 @@ export default class MenuItemUI extends ToolUI {
     renderIcon(component, html, icon) {
         let el = $(html).find('[data-ym-role="menu-item-icon"]');
         let value = typeof icon === 'undefined' ? component.getIcon() : icon;
+        if (typeof value === 'string' && value.trim().startsWith('<')) {
+            let wrapper = $('<div>' + value + '</div>');
+            let svgEl = wrapper.find('svg');
+            if (svgEl) {
+                svgEl.css('width', '15px');
+                svgEl.css('height', '15px');
+                svgEl.css('filter', ' brightness(0) invert(1)');
+            }
+            value = wrapper.html();
+        }
         if (el) el.html(this.normalizeHtmlContent(value));
     }
 
-    resolveRoleElement(html, role) {
-        if (role === 'label') {
-            return $(html).find('[data-ym-role="menu-item-title"]');
-        }
-        if (role === 'info') {
-            return $(html).find('[data-ym-role="menu-item-info"]');
-        }
-        if (role === 'icon') {
-            return $(html).find('[data-ym-role="menu-item-icon"]');
-        }
-        return null;
-    }
-
-    isChildAlreadyInserted(slotElement, child) {
-        if (slotElement == null || child == null || typeof child.getHtml !== 'function') {
-            return false;
-        }
-
-        let childHtml = child.getHtml();
-        if (childHtml == null || typeof childHtml.get !== 'function') {
-            return false;
-        }
-
-        let slotNode = slotElement.get();
-        let childNode = childHtml.get();
-        if (slotNode == null || childNode == null) {
-            return false;
-        }
-
-        return childNode.parentElement === slotNode;
-    }
-
-    clearSlotForChild(parent, child) {
+    insertChild(parent, child) {
         let role = child.getRole();
-        let html = parent.getHtml();
-        let slotElement = this.resolveRoleElement(html, role);
-        if (slotElement == null) {
-            return;
+        // The child is already in the owner's list, but its DOM has not been inserted yet.
+        if (parent.getChildrenInRole(role).length === 1) {
+            let slot = this.resolveInsertTarget(parent, {role});
+            if (slot != null) {
+                slot.html('');
+            }
         }
-
-        if (this.isChildAlreadyInserted(slotElement, child)) {
-            return;
-        }
-
-        slotElement.html('');
+        super.insertChild(parent, child);
     }
 
     installDomListeners(component) {
@@ -188,27 +173,12 @@ export default class MenuItemUI extends ToolUI {
             }
             this.renderLabel(item, item.getHtml());
         } else if (name === 'ICON_CHANGED') {
-            let icon = propertyEvent.getNewValue();
-            // If icon is SVG string, wrap it in a div and apply CSS
-            if (typeof icon === 'string' && icon.trim().startsWith('<')) {
-                let wrapper = $('<div>' + icon + '</div>');
-                if (wrapper) {
-                    let svgEl = wrapper.find('svg');
-                    if (svgEl) {
-                        svgEl.css('width', '15px');
-                        svgEl.css('height', '15px');
-                        svgEl.css('filter', ' brightness(0) invert(1)');
-                    }
-                    icon = wrapper.html();
-                }
-            }
-
             let item = propertyEvent.getSource();
             if (item.hasCustomContent()) {
                 return;
             }
 
-            this.renderIcon(item, item.getHtml(), icon);
+            this.renderIcon(item, item.getHtml());
         } else if (name === 'SET_LABEL_INFO') {
 
             let item = propertyEvent.getSource();
@@ -239,11 +209,6 @@ export default class MenuItemUI extends ToolUI {
             } else {
                 this.renderLabelInfo(item, html);
             }
-        } else if (name === 'COMPONENT_ADDED') {
-            let parent = propertyEvent.getSource();
-            let child = propertyEvent.getNewValue();
-            this.clearSlotForChild(parent, child);
-
         } else if (name === 'COMPONENT_REMOVED') {
             let parent = propertyEvent.getSource();
 

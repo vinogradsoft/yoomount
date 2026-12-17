@@ -5533,6 +5533,7 @@
             replayPolicyHealthy: checks && checks.replayPolicy ? checks.replayPolicy.healthy : null,
             issues: summary && Number.isInteger(summary.issues) ? summary.issues : null,
             issueCount: Array.isArray(issues) ? issues.length : null,
+            issueDetails: issues,
             layoutIssues: summary && Number.isInteger(summary.layoutIssues) ? summary.layoutIssues : null,
             themeIssues: summary && Number.isInteger(summary.themeIssues) ? summary.themeIssues : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
@@ -6792,6 +6793,17 @@
             label: 'stand instrument command reopens modal dialog'
         });
         report.reopenedAfterClose = true;
+        report.focusInsideReopenedDialog = document.querySelector('[data-ym-role="modal-root"]')
+            .contains(document.activeElement);
+
+        // The next UI scenarios must start with the modal focus guard released.
+        document.querySelector('[data-ym-modal-action-id="close"]').click();
+        await waitFor(function () {
+            return document.querySelector('[data-ym-role="modal-root"]').getAttribute('data-ym-state-open') === 'false';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand modal dialog cleanup'
+        });
 
         report.ok =
             report.toolExists === true &&
@@ -6800,7 +6812,8 @@
             report.message === 'ModalDialog открыт кнопкой Instruments.' &&
             report.hasCloseAction === true &&
             report.closedAfterAction === true &&
-            report.reopenedAfterClose === true;
+            report.reopenedAfterClose === true &&
+            report.focusInsideReopenedDialog === true;
 
         return report;
     }

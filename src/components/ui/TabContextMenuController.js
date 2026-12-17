@@ -243,10 +243,12 @@ export default class TabContextMenuController {
         }
 
         this.tabsListElement.addEventListener("contextmenu", this.handleContextMenu);
+        this.tabContainer.addComponentChangeListener(this);
         return true;
     }
 
     destroy() {
+        this.tabContainer.removeComponentChangeListener(this);
         this.hide();
         if (this.tabsListElement instanceof Element) {
             this.tabsListElement.removeEventListener("contextmenu", this.handleContextMenu);
@@ -269,7 +271,16 @@ export default class TabContextMenuController {
         }
     }
 
+    componentUiAvailabilityChanged(event) {
+        if (!event.getValue()) {
+            this.hide();
+        }
+    }
+
     handleContextMenu(event) {
+        if (!this.tabContainer.isUiAvailable()) {
+            return;
+        }
         let tabElement = event.target instanceof Element
             ? event.target.closest('[data-ym-role="tab-root"]')
             : null;
@@ -300,6 +311,10 @@ export default class TabContextMenuController {
     }
 
     show(clientX, clientY) {
+        if (!this.tabContainer.isUiAvailable()) {
+            this.hide();
+            return;
+        }
         this.popupMenu.setLocation(clientX, clientY);
         this.popupMenu.setVisible(true);
         this.bindCloseListeners();
