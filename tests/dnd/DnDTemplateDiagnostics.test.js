@@ -3,6 +3,7 @@
 import {describe, expect, it} from "vitest";
 import DockArea from "../../src/components/DockArea.js";
 import Frame from "../../src/components/Frame.js";
+import Instruments from "../../src/components/Instruments.js";
 import Palettes from "../../src/components/Palettes.js";
 import Slot from "../../src/components/Slot.js";
 import ThemeManager from "../../src/components/ui/ThemeManager.js";
@@ -31,6 +32,34 @@ function issueCodes(diagnostics) {
 }
 
 describe("DnDTemplateDiagnostics", () => {
+
+    it("checks each component's own markers in a composed frame and dock tree", () => withDefaultTheme(() => {
+        let frame = new Frame();
+        let dock = new DockArea();
+        let instruments = new Instruments();
+        dock.add(instruments);
+        frame.addTo("left", dock);
+
+        expect(getRoot(frame).contains(getRoot(instruments))).toBe(true);
+        expect(createDndTemplateDiagnostics(frame).summary).toMatchObject({
+            ok: true, draggableMarkerCount: 0, dropzoneMarkerCount: 0
+        });
+        expect(createDndTemplateDiagnostics(dock).summary).toMatchObject({
+            ok: true, draggableMarkerCount: 0, dropzoneMarkerCount: 1
+        });
+        expect(createDndTemplateDiagnostics(instruments).summary.ok).toBe(true);
+
+        getRoot(instruments).removeAttribute("data-dnd-draggable");
+        expect(createDndTemplateDiagnostics(dock).summary.ok).toBe(true);
+        expect(issueCodes(createDndTemplateDiagnostics(instruments))).toContain(
+            DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGGABLE_PROGRAM_NOT_MARKED
+        );
+        getRoot(dock).querySelector('[data-dnd-dropzone="items"]').setAttribute("data-dnd-dropzone", "broken");
+        expect(issueCodes(createDndTemplateDiagnostics(dock))).toContain(
+            DND_TEMPLATE_DIAGNOSTIC_CODES.DROPZONE_PROGRAM_NOT_FOUND
+        );
+        expect(createDndTemplateDiagnostics(frame).summary.ok).toBe(true);
+    }));
 
     it("accepts aligned draggable and drop-zone template markers", () => withDefaultTheme(() => {
         let slot = new Slot();

@@ -31,11 +31,24 @@ export function normalizeSliderRange(input = {}) {
 }
 
 export function normalizeSliderValue(value, range = {}) {
-    return normalizeComponentRangeValue(value, range, {
-        min: 0,
-        max: 100,
-        step: 1
-    });
+    let normalizedRange = normalizeSliderRange(range);
+    let {min, max, step} = normalizedRange;
+    let bounded = normalizeComponentRangeValue(value, normalizedRange);
+    let steps = (bounded - min) / step;
+    let maxSteps = (max - min) / step;
+    if (!Number.isFinite(maxSteps)) {
+        return bounded;
+    }
+    // Decimal step boundaries can fall just below an integer or a half in binary floats.
+    let tolerance = (number) => Number.EPSILON * Math.max(1, Math.abs(number)) * 2;
+    let index = Math.min(Math.round(steps + tolerance(steps)), Math.floor(maxSteps + tolerance(maxSteps)));
+    let precision = Math.min(100, Math.max(decimalPlaces(min), decimalPlaces(step)));
+    return Number((min + index * step).toFixed(precision));
+}
+
+function decimalPlaces(value) {
+    let [coefficient, exponent = "0"] = String(value).split("e");
+    return Math.max(0, (coefficient.split(".")[1] || "").length - Number(exponent));
 }
 
 export function normalizeSliderLabel(value) {

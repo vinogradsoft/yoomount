@@ -15,10 +15,6 @@ const SLIDER_ROLE_TEMPLATE = createRoleTemplate({
 
 const SLIDER_UI_LISTENERS = new WeakMap();
 
-function formatSliderValue(value) {
-    return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(3)));
-}
-
 var ui = null;
 export default class SliderUI extends ComponentUI {
 
@@ -95,7 +91,7 @@ export default class SliderUI extends ComponentUI {
         root.setAttribute("data-ym-state-disabled", descriptor.disabled === true ? "true" : "false");
         root.style.setProperty("--studio-slider-ratio", this.resolveRatio(descriptor));
 
-        let text = formatSliderValue(descriptor.value);
+        let text = String(descriptor.value);
         value.textContent = text;
         value.setAttribute("aria-hidden", "true");
 

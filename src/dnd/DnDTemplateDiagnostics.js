@@ -26,13 +26,14 @@ function isElement(value = null) {
     return typeof Element !== "undefined" && value instanceof Element;
 }
 
-function collectMatchingElements(root = null, selector) {
+function collectMatchingElements(root = null, selector, childRoots = []) {
     if (!isElement(root)) {
         return [];
     }
 
     let elements = root.matches(selector) ? [root] : [];
-    return elements.concat(Array.from(root.querySelectorAll(selector)));
+    return elements.concat(Array.from(root.querySelectorAll(selector)))
+        .filter((element) => !childRoots.some((child) => child.contains(element)));
 }
 
 function hasAttribute(element = null, name) {
@@ -134,9 +135,12 @@ export function createDndTemplateDiagnostics(component = null) {
         };
     }
 
-    let draggableMarkers = collectMatchingElements(root, "[data-dnd-draggable]");
-    let draghandleMarkers = collectMatchingElements(root, "[data-dnd-draghandle]");
-    let dropzoneMarkers = collectMatchingElements(root, "[data-dnd-dropzone]");
+    let children = typeof component.getChildComponents === "function" ? component.getChildComponents() : [];
+    let childRoots = children.map(resolveComponentElement)
+        .filter((element) => isElement(element) && element !== root && root.contains(element));
+    let draggableMarkers = collectMatchingElements(root, "[data-dnd-draggable]", childRoots);
+    let draghandleMarkers = collectMatchingElements(root, "[data-dnd-draghandle]", childRoots);
+    let dropzoneMarkers = collectMatchingElements(root, "[data-dnd-dropzone]", childRoots);
     let draggableProgramName = getDraggableProgramName(component);
     let dropzoneProgramNames = getDropZoneProgramNames(component);
     let markedDropzoneNames = [];

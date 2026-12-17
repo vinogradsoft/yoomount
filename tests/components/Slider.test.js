@@ -21,6 +21,35 @@ function getInput(slider) {
 
 describe("Slider", () => {
 
+    it.each([
+        [{min: 0, max: 10, step: 3, value: 8}, 9],
+        [{min: 0, max: 10, step: 3, value: 10}, 9],
+        [{min: -5, max: 5, step: 3, value: -3.5}, -2],
+        [{min: 0.1, max: 0.7, step: 0.2, value: 0.39}, 0.3],
+        [{min: 0, max: 0.3, step: 0.1, value: 1}, 0.3],
+        [{min: 0, max: 1, step: 0.1, value: 0.35}, 0.4],
+        [{min: 1, max: 2, step: 3, value: 2}, 1],
+        [{min: 2, max: 2, step: 1, value: 9}, 2],
+        [{min: 0, max: 1e-6, step: 1e-7, value: 2.8e-7}, 3e-7]
+    ])("aligns model, caption and native input to valid steps: %j", (state, expected) => {
+        let slider = new Slider(state);
+        let root = slider.getHtml().get();
+        expect(slider.getValue()).toBe(expected);
+        expect(Number(getInput(slider).value)).toBe(expected);
+        expect(getInput(slider).getAttribute("aria-valuenow")).toBe(String(expected));
+        expect(root.querySelector('[data-ym-role="slider-value"]').textContent).toBe(String(expected));
+    });
+
+    it("re-aligns on range changes and avoids change events for values on the same step", () => {
+        let slider = new Slider({min: 0, max: 10, step: 1, value: 8});
+        expect(slider.setRange({min: 0, max: 10, step: 3})).toBe(true);
+        expect(slider.getValue()).toBe(9);
+        expect(slider.setValue(8)).toBe(false);
+        expect(slider.setValue(7)).toBe(true);
+        expect(slider.getValue()).toBe(6);
+        expect(getInput(slider).value).toBe("6");
+    });
+
     it("keeps bounded value state in the model and renders native range input", () => {
         let slider = new Slider({
             min: 10,
