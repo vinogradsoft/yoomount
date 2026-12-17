@@ -23,11 +23,18 @@ function collectElements(frame) {
     return nodes;
 }
 
+function componentElement(component) {
+    // A DOM-bound plugin can supply an HTML string and receive its element later on mount.
+    const html = component?.getHtml?.();
+    const node = html instanceof Element ? html : (html?.get?.() ?? component?.mountedElement);
+    return node instanceof Element ? node : null;
+}
+
 function components(session, dnd) {
     const elements = collectElements(session.editor.frame);
     return session.runtime.getComponentTreeRows().flatMap((row, i) => {
         const name = componentName(row);
-        const element = elements[i]?.getHtml?.()?.get();
+        const element = componentElement(elements[i]);
         const label = element?.dataset.ymContextId;
         const capabilities = row.dndTemplate;
         if (dnd && !capabilities && !row.dnd?.length) return [];
