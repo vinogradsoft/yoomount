@@ -5,7 +5,11 @@ import {base, examples, guides, repo} from "../site/catalog.mjs";
 
 const generated = "site/content";
 const read = file => fs.readFileSync(file, "utf8");
-const files = dir => fs.readdirSync(dir, {withFileTypes: true}).filter(file => file.isFile()).map(file => file.name);
+const files = dir =>
+    fs
+        .readdirSync(dir, {withFileTypes: true})
+        .filter(file => file.isFile())
+        .map(file => file.name);
 const code = /\.(js|html|css|svg)$/;
 
 function write(file, value) {
@@ -16,7 +20,8 @@ function write(file, value) {
 }
 
 function live(file) {
-    return read(file).replace(/(["'])\/(dist|examples)\//g, "$1" + base + "live/$2/")
+    return read(file)
+        .replace(/(["'])\/(dist|examples)\//g, "$1" + base + "live/$2/")
         .replaceAll("/docs/assets/brand/", base + "brand/");
 }
 
@@ -46,8 +51,9 @@ function link(file, href) {
 }
 
 function markdown(file, value) {
-    return value.replace(/^```[^\n]*\n[\s\S]*?^```$|\]\(([^)\s]+)\)/gm,
-        (text, href) => href ? "](" + link(file, href) + ")" : text);
+    return value.replace(/^```[^\n]*\n[\s\S]*?^```$|\]\(([^)\s]+)\)/gm, (text, href) =>
+        href ? "](" + link(file, href) + ")" : text
+    );
 }
 
 function guide(slug) {
@@ -70,16 +76,21 @@ function guide(slug) {
 function sourceSlot(dir, file, i) {
     const language = file.split(".").pop();
     return [
-        `<template #file${i}>`, "",
+        `<template #file${i}>`,
+        "",
         "````" + (language === "svg" ? "xml" : language),
         read(dir + "/" + file).trimEnd(),
-        "````", "", "</template>"
+        "````",
+        "",
+        "</template>"
     ].join("\n");
 }
 
 function examplePage(item) {
     const dir = "examples/" + item.id;
-    const sources = files(dir).filter(name => code.test(name)).sort();
+    const sources = files(dir)
+        .filter(name => code.test(name))
+        .sort();
     const ordered = ["main.js", "index.html", ...sources.filter(name => !["main.js", "index.html"].includes(name))];
     for (const source of ordered) {
         const file = dir + "/" + source;
@@ -88,12 +99,25 @@ function examplePage(item) {
     const file = dir + "/README.md";
     const explanation = markdown(file, read(file).trim().split(/\n\n/).slice(2).join("\n\n"));
     const page = [
-        "---", "layout: page", "sidebar: false", "title: " + JSON.stringify(item.title),
-        "description: " + JSON.stringify(item.summary), "source: " + file, "---", "",
+        "---",
+        "layout: page",
+        "sidebar: false",
+        "title: " + JSON.stringify(item.title),
+        "description: " + JSON.stringify(item.summary),
+        "source: " + file,
+        "---",
+        "",
         `<ExampleWorkspace example="${item.id}" files="${ordered.join(",")}">`,
-        "", "<template #explanation>", "", explanation, "", "</template>", "",
+        "",
+        "<template #explanation>",
+        "",
+        explanation,
+        "",
+        "</template>",
+        "",
         ...ordered.map((name, i) => sourceSlot(dir, name, i) + "\n"),
-        "</ExampleWorkspace>", ""
+        "</ExampleWorkspace>",
+        ""
     ].join("\n");
     write("examples/" + item.id + ".md", page);
 }
@@ -108,7 +132,8 @@ export function prepareDocs() {
         write("public/brand/" + file, fs.readFileSync("docs/assets/brand/" + file));
     }
     for (const item of examples) {
-        if (item.image) write("public/assets/" + item.image + ".png", fs.readFileSync("docs/assets/" + item.image + ".png"));
+        if (item.image)
+            write("public/assets/" + item.image + ".png", fs.readFileSync("docs/assets/" + item.image + ".png"));
         examplePage(item);
     }
     for (const file of ["index.html", "gallery.css"]) {

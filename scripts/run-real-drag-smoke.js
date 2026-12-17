@@ -1,5 +1,5 @@
 const fs = require('fs');
-const http = require('http');
+const {startTestServer} = require('./serve-preview.mjs');
 const os = require('os');
 const path = require('path');
 const {spawn} = require('child_process');
@@ -37,72 +37,6 @@ function parseArgs(argv) {
     }
 
     return args;
-}
-
-function getMimeType(filePath) {
-    let ext = path.extname(filePath).toLowerCase();
-    if (ext === '.html') {
-        return 'text/html; charset=utf-8';
-    }
-    if (ext === '.js') {
-        return 'application/javascript; charset=utf-8';
-    }
-    if (ext === '.css') {
-        return 'text/css; charset=utf-8';
-    }
-    if (ext === '.json') {
-        return 'application/json; charset=utf-8';
-    }
-    if (ext === '.svg') {
-        return 'image/svg+xml';
-    }
-    return 'application/octet-stream';
-}
-
-function resolvePath(rootDir, requestUrl) {
-    let requestPath = decodeURIComponent(new URL(requestUrl, 'http://127.0.0.1').pathname);
-    let relativePath = requestPath === '/' ? '/smoke/runner.html' : requestPath;
-    let filePath = path.normalize(path.join(rootDir, relativePath));
-    if (!filePath.startsWith(rootDir)) {
-        return null;
-    }
-    return filePath;
-}
-
-function createStaticServer(rootDir) {
-    let server = http.createServer(function (req, res) {
-        let filePath = resolvePath(rootDir, req.url || '/');
-        if (filePath == null) {
-            res.writeHead(403);
-            res.end('Forbidden');
-            return;
-        }
-
-        fs.readFile(filePath, function (error, data) {
-            if (error) {
-                res.writeHead(404);
-                res.end('Not found');
-                return;
-            }
-
-            res.writeHead(200, {
-                'Content-Type': getMimeType(filePath),
-                'Cache-Control': 'no-store'
-            });
-            res.end(data);
-        });
-    });
-
-    return new Promise(function (resolve, reject) {
-        server.on('error', reject);
-        server.listen(0, '127.0.0.1', function () {
-            let address = server.address();
-            resolve({
-                server: server,
-                origin: 'http://127.0.0.1:' + address.port
-            });
-        });
-    });
 }
 
 function waitFor(fn, {timeoutMs = 10000, intervalMs = 50, label = 'condition'} = {}) {
@@ -461,10 +395,6 @@ async function evaluateValue(client, expression) {
     }
 
     return result.result ? result.result.value : undefined;
-}
-
-function escapeForEvaluate(value) {
-    return JSON.stringify(value);
 }
 
 function dispatchMouse(client, type, x, y, extra = {}) {
@@ -2279,8 +2209,7 @@ async function runScenario(args, serverRef, scenario) {
 
 async function main() {
     let args = parseArgs(process.argv.slice(2));
-    let rootDir = process.cwd();
-    let serverRef = await createStaticServer(rootDir);
+    let serverRef = await startTestServer();
     let scenarios = resolveScenarioNames(args);
 
     try {

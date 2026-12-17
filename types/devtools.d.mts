@@ -19,5 +19,7 @@ export interface DevTools {
 }
 
 export function attachDevTools(
-    editor: Runtime, target: string | HTMLElement, options?: DevToolsOptions
+    editor: Runtime,
+    target: string | HTMLElement,
+    options?: DevToolsOptions
 ): Promise<DevTools>;

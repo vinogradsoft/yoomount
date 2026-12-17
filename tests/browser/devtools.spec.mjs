@@ -26,7 +26,10 @@ test("the inspector follows a signal and exposes only permitted commands to repl
     await view(page, "Timeline");
     await list(page).getByText("RECEIVE_SIGNAL", {exact: true}).click();
     await expect(detail(page).locator(".ymdt-point code")).toHaveText([
-        "RECEIVE_SIGNAL", "RECEIVE_SIGNAL", "SIGNAL_RECEIVED", "SIGNAL_RECEIVED"
+        "RECEIVE_SIGNAL",
+        "RECEIVE_SIGNAL",
+        "SIGNAL_RECEIVED",
+        "SIGNAL_RECEIVED"
     ]);
     await view(page, "Messages");
     await tools(page).getByRole("searchbox").fill("space.radio");
@@ -61,7 +64,9 @@ test("DnD identifies the drop program without intercepting the gesture", async (
     await page.goto("/examples/devtools/");
     await view(page, "DnD");
     await expect(list(page)).toContainText("workspace-split");
-    await tab(page, "luna").getByText("Луна").dragTo(tab(page, "vega"), {targetPosition: {x: 61, y: 13}});
+    await tab(page, "luna")
+        .getByText("Луна")
+        .dragTo(tab(page, "vega"), {targetPosition: {x: 61, y: 13}});
     await expect(page.locator('#editor [data-ym-role="tab-title"]')).toHaveText(["Марс", "Вега", "Луна"]);
     await expect(tools(page).locator("footer")).toContainText("drop → luna → tabs");
 });

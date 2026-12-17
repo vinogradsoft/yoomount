@@ -29,15 +29,25 @@ export interface MessageDescriptor<F extends MessageFamily = MessageFamily> {
 }
 
 export interface Transport {
-    accept?: Record<string, MessageDescriptor<"command" | "request"> & {
-        deferredPolicy?: string;
-        deferredBufferLimit?: number;
-        deferredBufferTtlMs?: number;
-    }> | string[];
+    accept?:
+        | Record<
+              string,
+              MessageDescriptor<"command" | "request"> & {
+                  deferredPolicy?: string;
+                  deferredBufferLimit?: number;
+                  deferredBufferTtlMs?: number;
+              }
+          >
+        | string[];
     publish?: Record<string, MessageDescriptor> | string[];
-    subscribe?: Record<string, MessageDescriptor<"event" | "fact"> & {
-        scope?: SubscriptionScope;
-    }> | string[];
+    subscribe?:
+        | Record<
+              string,
+              MessageDescriptor<"event" | "fact"> & {
+                  scope?: SubscriptionScope;
+              }
+          >
+        | string[];
 }
 
 export interface ComponentRuntime {
@@ -200,7 +210,7 @@ interface LayoutNode {
 }
 
 export type TabContent = {
-    [K in ComponentName]: LayoutNode & {component: K; state?: ComponentStates[K]; role?: Role}
+    [K in ComponentName]: LayoutNode & {component: K; state?: ComponentStates[K]; role?: Role};
 }[ComponentName];
 
 export type ComponentNode = TabContent & {role: Role};

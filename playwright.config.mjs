@@ -11,6 +11,7 @@ export default defineConfig({
         trace: "retain-on-failure"
     },
     projects: ["chromium", "firefox", "webkit"].map(browserName => ({
-        name: browserName, use: {browserName}
+        name: browserName,
+        use: {browserName}
     }))
 });

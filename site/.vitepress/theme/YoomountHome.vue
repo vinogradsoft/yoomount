@@ -11,13 +11,15 @@ const featured = ["shared-model", "dnd-conversion", "lazy-plugin"].map(id => exa
         <div class="ym-intro">
             <section>
                 <p class="ym-eyebrow"><i></i> Библиотека на JavaScript</p>
-                <h1>Соберите<br>свой редактор<br><span>в браузере</span></h1>
+                <h1>Соберите<br />свой редактор<br /><span>в браузере</span></h1>
                 <p class="ym-intro-copy">
-                    Вкладки, панели и перетаскивание уже готовы.
-                    Добавьте свои компоненты и свяжите их через общую модель или шину сообщений.
+                    Вкладки, панели и перетаскивание уже готовы. Добавьте свои компоненты и свяжите их через общую
+                    модель или шину сообщений.
                 </p>
                 <div class="ym-actions">
-                    <a class="ym-primary" :href="withBase('/getting-started.html')">Начать с двух вкладок <span>→</span></a>
+                    <a class="ym-primary" :href="withBase('/getting-started.html')"
+                        >Начать с двух вкладок <span>→</span></a
+                    >
                     <a class="ym-secondary" :href="withBase('/examples/')">Все примеры</a>
                 </div>
             </section>
@@ -43,7 +45,10 @@ const featured = ["shared-model", "dnd-conversion", "lazy-plugin"].map(id => exa
         <section class="ym-paths">
             <div>
                 <h2>Подключите к своему сайту</h2>
-                <p>Используйте обычный скрипт или ES-модуль. В пакете есть типы TypeScript и схемы JSON. У библиотеки нет обязательных внешних зависимостей.</p>
+                <p>
+                    Используйте обычный скрипт или ES-модуль. В пакете есть типы TypeScript и схемы JSON. У библиотеки
+                    нет обязательных внешних зависимостей.
+                </p>
                 <a :href="withBase('/guides/embedding.html')">Встроить два редактора на страницу →</a>
             </div>
             <nav aria-label="Короткие маршруты">

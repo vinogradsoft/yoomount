@@ -417,7 +417,7 @@ async function checkIde() {
 }
 
 try {
-    if (location.search === "?ide") await checkIde();
+    if (new URLSearchParams(location.search).has("ide")) await checkIde();
     else await run();
     report.ok = true;
 } catch (error) {

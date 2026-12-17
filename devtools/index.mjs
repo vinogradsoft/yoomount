@@ -42,14 +42,18 @@ function node(tag, text, name) {
 
 function json(value) {
     const seen = new WeakSet();
-    return JSON.stringify(value, (key, item) => {
-        if (typeof item === "bigint") return String(item);
-        if (item && typeof item === "object") {
-            if (seen.has(item)) return "[…]";
-            seen.add(item);
-        }
-        return item;
-    }, 2);
+    return JSON.stringify(
+        value,
+        (key, item) => {
+            if (typeof item === "bigint") return String(item);
+            if (item && typeof item === "object") {
+                if (seen.has(item)) return "[…]";
+                seen.add(item);
+            }
+            return item;
+        },
+        2
+    );
 }
 
 function inspectorComponent(api) {
@@ -137,7 +141,9 @@ function connect(root, session, section) {
         const focused = list.contains(active) ? active.dataset : null;
         const query = filter.value.trim().toLowerCase();
         const all = itemsFor(section, session);
-        const rows = all.filter(row => [row.key, row.title, row.subtitle, row.tag].join(" ").toLowerCase().includes(query));
+        const rows = all.filter(row =>
+            [row.key, row.title, row.subtitle, row.tag].join(" ").toLowerCase().includes(query)
+        );
         const current = rows.find(row => row.key === selected);
         if (!current) {
             selected = null;
@@ -156,16 +162,19 @@ function connect(root, session, section) {
         let hint = hints[section];
         if (section === "DnD" && session.drag) hint = session.drag;
         if (section === "Replay") {
-            hint = !session.allowed.size ? "Повтор выключен. Укажите allowReplay при подключении панели."
+            hint = !session.allowed.size
+                ? "Повтор выключен. Укажите allowReplay при подключении панели."
                 : session.status || hint + " Разрешено — " + [...session.allowed].join(", ");
         }
         if (foot.textContent !== hint) foot.textContent = hint;
         const activeKey = current?.key ?? rows[0]?.key;
         list.replaceChildren(...rows.map(row => makeItem(row, activeKey)));
-        if (!rows.length) list.append(node("p", query ? "Попробуйте другой фильтр." : "Пока нет записей.", "ymdt-empty"));
+        if (!rows.length)
+            list.append(node("p", query ? "Попробуйте другой фильтр." : "Пока нет записей.", "ymdt-empty"));
         if (focused) {
             const control = [...list.querySelectorAll("button, input")].find(element =>
-                focused.entry ? element.dataset.entry === focused.entry : element.dataset.step === focused.step);
+                focused.entry ? element.dataset.entry === focused.entry : element.dataset.step === focused.step
+            );
             control?.focus({preventScroll: true});
         }
         describe(current ?? rows[0]);
@@ -208,58 +217,89 @@ function connect(root, session, section) {
         nav.append(tab);
     }
 
-    nav.addEventListener("keydown", event => {
-        const index = sections.indexOf(section);
-        const target = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: sections.length - 1}[event.key];
-        if (target === undefined) return;
-        event.preventDefault();
-        show(sections[(target + sections.length) % sections.length]);
-        nav.querySelector('[aria-selected="true"]').focus();
-    }, {signal});
+    nav.addEventListener(
+        "keydown",
+        event => {
+            const index = sections.indexOf(section);
+            const target = {ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: sections.length - 1}[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            show(sections[(target + sections.length) % sections.length]);
+            nav.querySelector('[aria-selected="true"]').focus();
+        },
+        {signal}
+    );
     filter.addEventListener("input", refresh, {signal});
-    list.addEventListener("click", event => {
-        const entry = event.target.closest("[data-entry]");
-        if (!entry) return;
-        selected = entry.dataset.entry;
-        detail.scrollTop = 0;
-        render();
-    }, {signal});
-    list.addEventListener("change", event => {
-        const id = Number(event.target.dataset.step);
-        if (event.target.checked) session.selected.add(id);
-        else session.selected.delete(id);
-        session.status = "";
-        render();
-    }, {signal});
-    replay.addEventListener("click", async () => {
-        const done = session.replay();
-        refresh();
-        await done;
-        refresh();
-    }, {signal});
-    pause.addEventListener("click", () => {
-        session.paused = !session.paused;
-        refresh();
-    }, {signal});
-    find("[data-clear]").addEventListener("click", () => {
-        session.clear();
-        refresh();
-    }, {signal});
+    list.addEventListener(
+        "click",
+        event => {
+            const entry = event.target.closest("[data-entry]");
+            if (!entry) return;
+            selected = entry.dataset.entry;
+            detail.scrollTop = 0;
+            render();
+        },
+        {signal}
+    );
+    list.addEventListener(
+        "change",
+        event => {
+            const id = Number(event.target.dataset.step);
+            if (event.target.checked) session.selected.add(id);
+            else session.selected.delete(id);
+            session.status = "";
+            render();
+        },
+        {signal}
+    );
+    replay.addEventListener(
+        "click",
+        async () => {
+            const done = session.replay();
+            refresh();
+            await done;
+            refresh();
+        },
+        {signal}
+    );
+    pause.addEventListener(
+        "click",
+        () => {
+            session.paused = !session.paused;
+            refresh();
+        },
+        {signal}
+    );
+    find("[data-clear]").addEventListener(
+        "click",
+        () => {
+            session.clear();
+            refresh();
+        },
+        {signal}
+    );
     find("[data-refresh]").addEventListener("click", refresh, {signal});
 
     let source = "";
     for (const type of ["dragstart", "dragenter", "drop", "dragend"]) {
-        frame.addEventListener(type, event => {
-            if (session.paused) return;
-            const element = event.target;
-            if (type === "dragstart") source = element.closest("[data-ym-context-id]")?.dataset.ymContextId ||
-                element.closest("[data-ym-role]")?.dataset.ymRole || "drag";
-            const zone = element.closest("[data-dnd-dropzone]")?.dataset.dndDropzone;
-            if (type !== "dragend" || !session.drag?.startsWith("drop")) {
-                session.drag = [type, source, zone].filter(Boolean).join(" → ");
-            }
-            if (section === "DnD") refresh();
-        }, {capture: true, signal});
+        frame.addEventListener(
+            type,
+            event => {
+                if (session.paused) return;
+                const element = event.target;
+                if (type === "dragstart")
+                    source =
+                        element.closest("[data-ym-context-id]")?.dataset.ymContextId ||
+                        element.closest("[data-ym-role]")?.dataset.ymRole ||
+                        "drag";
+                const zone = element.closest("[data-dnd-dropzone]")?.dataset.dndDropzone;
+                if (type !== "dragend" || !session.drag?.startsWith("drop")) {
+                    session.drag = [type, source, zone].filter(Boolean).join(" → ");
+                }
+                if (section === "DnD") refresh();
+            },
+            {capture: true, signal}
+        );
     }
 
     const observer = new MutationObserver(changes => {
@@ -269,7 +309,8 @@ function connect(root, session, section) {
     observer.observe(frame, {subtree: true, childList: true});
     session.start(refresh);
     return {
-        show, refresh,
+        show,
+        refresh,
         disconnect() {
             controller.abort();
             observer.disconnect();
@@ -282,7 +323,7 @@ function connect(root, session, section) {
 
 export async function attachDevTools(editor, target, options = {}) {
     if (editor.bus.isDisposed()) throw new Error("Cannot inspect a closed editor");
-    const api = options.api ?? await import("../yoomount.mjs");
+    const api = options.api ?? (await import("../yoomount.mjs"));
     const session = new InspectionSession(api, editor, options);
     const section = options.section ?? "Components";
     const template = api.theme.createDataRoleTemplate({

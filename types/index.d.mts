@@ -1,6 +1,16 @@
 import type {
-    MessageFamily, PluginManifest, PluginType, QueueConfig, RecorderConfig,
-    ReplayConfig, RoleTemplate, SubscriptionScope, Target, ThemeConfig, Transport, YoomountConfig
+    MessageFamily,
+    PluginManifest,
+    PluginType,
+    QueueConfig,
+    RecorderConfig,
+    ReplayConfig,
+    RoleTemplate,
+    SubscriptionScope,
+    Target,
+    ThemeConfig,
+    Transport,
+    YoomountConfig
 } from "./config.mjs";
 import type * as components from "./components.mjs";
 
@@ -23,7 +33,10 @@ export interface Application {
     start(source?: ConfigSource): Promise<Runtime>;
     mount(target: string | HTMLElement, source?: ConfigSource): Promise<Runtime>;
     startDefault(args?: Map<string, string>): Promise<Runtime>;
-    createStaticProvider(config?: YoomountConfig, options?: {queueTransport?: QueueConfig}): bootstrap.StaticConfigProvider;
+    createStaticProvider(
+        config?: YoomountConfig,
+        options?: {queueTransport?: QueueConfig}
+    ): bootstrap.StaticConfigProvider;
     createUrlProvider(options: {url: string; queueTransport?: QueueConfig}): bootstrap.JsonUrlConfigProvider;
     getBootstrap(): bootstrap.PlatformBootstrap;
 }
@@ -114,9 +127,16 @@ export interface MessageOptions<M = MessageMeta> {
     transient?: boolean;
     sessionId?: string;
 }
-export interface Message<M = MessageMeta> extends MessageOptions<M> {name: string}
-export interface Job<M = MessageMeta> {head: "job"; body: Message<M>}
-export interface Sender {sendMessage(message: Job): void}
+export interface Message<M = MessageMeta> extends MessageOptions<M> {
+    name: string;
+}
+export interface Job<M = MessageMeta> {
+    head: "job";
+    body: Message<M>;
+}
+export interface Sender {
+    sendMessage(message: Job): void;
+}
 export interface TransportHandlers {
     accept?: Record<string, (message: Message) => void>;
     subscribe?: Record<string, (message: Message) => void>;
@@ -156,8 +176,7 @@ export interface BusRecord {
     [key: string]: unknown;
 }
 export type MessageObservation =
-    | {phase: "send"; ts: number; payload: Job}
-    | {phase: "dispatch"; ts: number; payload: Message};
+    {phase: "send"; ts: number; payload: Job} | {phase: "dispatch"; ts: number; payload: Message};
 export interface ReplayPreview {
     ok: boolean;
     replayableCount: number;
@@ -168,8 +187,15 @@ export interface ReplayPreview {
 export namespace bus {
     function createJobMessage<M extends MessageMeta = MessageMeta>(name: string, options?: MessageOptions<M>): Job<M>;
     function createBusReplayPreflight(bus: Bus, records: BusRecord[], options?: ReplayConfig): ReplayPreview;
-    function replayBusRecords(bus: Bus, records: BusRecord[], options?: ReplayConfig): Promise<{
-        ok: boolean; replayedCount: number; replayedNames: string[]; preflight: ReplayPreview;
+    function replayBusRecords(
+        bus: Bus,
+        records: BusRecord[],
+        options?: ReplayConfig
+    ): Promise<{
+        ok: boolean;
+        replayedCount: number;
+        replayedNames: string[];
+        preflight: ReplayPreview;
     }>;
     function getBusTraceChain(records: BusRecord[], correlationId: string): {messages: BusRecord[]} | null;
     class Bus {
@@ -195,7 +221,7 @@ export namespace bus {
         };
         getMessageDiagnostics(message: Message): {routeSummary: RouteSummary};
         getDispatchErrorLog(): unknown[];
-        setRecorderConfig(config: RecorderConfig & {onRecord?: (record: BusRecord) => void} | null): void;
+        setRecorderConfig(config: (RecorderConfig & {onRecord?: (record: BusRecord) => void}) | null): void;
         getRecorderConfig(): RecorderConfig | null;
         observeMessages(listener: (observation: MessageObservation) => void): () => boolean;
         setReplayConfig(config: ReplayConfig): void;
@@ -205,8 +231,14 @@ export namespace bus {
     }
     class DomBoundExternalPlugin implements Plugin {
         constructor(options: {
-            pluginId: string; instanceId?: string; title?: string; html?: string; type?: PluginType;
-            room?: string; transport?: Transport; handlers?: TransportHandlers;
+            pluginId: string;
+            instanceId?: string;
+            title?: string;
+            html?: string;
+            type?: PluginType;
+            room?: string;
+            transport?: Transport;
+            handlers?: TransportHandlers;
         });
         getName(): string;
         getType(): PluginType;
@@ -225,9 +257,11 @@ export namespace bus {
 
 export namespace theme {
     function createRoleTemplate(template: RoleTemplate): RoleTemplate;
-    function createDataRoleTemplate(template: Omit<RoleTemplate, "roles"> & {
-        roles?: string[] | Record<string, string>;
-    }): RoleTemplate;
+    function createDataRoleTemplate(
+        template: Omit<RoleTemplate, "roles"> & {
+            roles?: string[] | Record<string, string>;
+        }
+    ): RoleTemplate;
     const STUDIO_THEME_TEMPLATE_DESCRIPTORS: Record<string, RoleTemplate>;
     class ThemeManager {
         static getInstance(): ThemeManager;

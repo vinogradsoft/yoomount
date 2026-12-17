@@ -28,11 +28,18 @@ export class InspectionSession {
         this.stop = this.editor.bus.observeMessages(({phase, ts, payload}) => {
             if (this.paused || this.closed) return;
             const send = phase === "send";
-            const descriptor = send ? this.api.bus.classifyBusEnvelope(payload) : this.api.bus.classifyBusMessage(payload);
+            const descriptor = send
+                ? this.api.bus.classifyBusEnvelope(payload)
+                : this.api.bus.classifyBusMessage(payload);
             const record = {
-                ...descriptor, id: ++this.sequence, ts, phase, payload,
+                ...descriptor,
+                id: ++this.sequence,
+                ts,
+                phase,
+                payload,
                 causality: this.api.bus.resolveBusMessageCausality(payload) ?? {},
-                raw: send ? payload : undefined, replaying: this.playing
+                raw: send ? payload : undefined,
+                replaying: this.playing
             };
             this.records.push(record);
             while (this.records.length > this.limit) this.selected.delete(this.records.shift().id);
@@ -55,8 +62,15 @@ export class InspectionSession {
 
     canReplay(record) {
         const body = record.raw?.body;
-        if (record.phase !== "send" || record.replaying || record.transient || record.raw?.head !== "job" ||
-            body?.family !== "command" || !this.allowed.has(body.name)) return false;
+        if (
+            record.phase !== "send" ||
+            record.replaying ||
+            record.transient ||
+            record.raw?.head !== "job" ||
+            body?.family !== "command" ||
+            !this.allowed.has(body.name)
+        )
+            return false;
         const policy = this.editor.bus.getReplayConfig();
         return !policy?.allow?.length || policy.allow.includes(body.name);
     }

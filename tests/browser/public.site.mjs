@@ -5,7 +5,7 @@ test("the home editor remains usable on narrow screens and after a resize", asyn
     await page.setViewportSize({width: 390, height: 860});
     await page.goto(base);
     const editor = page.frameLocator(".ym-showcase iframe");
-    const poster = editor.locator('iframe:visible');
+    const poster = editor.locator("iframe:visible");
     const color = () => poster.evaluate(frame => frame.contentDocument.querySelector(".planet")?.dataset.tone);
     const input = editor.locator('input[data-ym-attribute-name="data-tone"]');
     await expect(input).toHaveValue("ink");
@@ -13,7 +13,7 @@ test("the home editor remains usable on narrow screens and after a resize", asyn
     // Click through the actual poster viewport, including its overlaid text and orbit.
     const position = await poster.evaluate(frame => {
         const rect = frame.contentDocument.querySelector(".planet").getBoundingClientRect();
-        return {x: rect.x + rect.width * .44, y: rect.y + rect.height * .32};
+        return {x: rect.x + rect.width * 0.44, y: rect.y + rect.height * 0.32};
     });
     await poster.click({position});
     await expect(input).toHaveValue("coral");

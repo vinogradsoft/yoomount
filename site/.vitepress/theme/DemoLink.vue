@@ -18,8 +18,12 @@ const open = ref(false);
             <a :href="withBase('/examples/' + item.id + '.html')">{{ item.title }} и код →</a>
         </div>
         <div v-if="open" class="ym-preview">
-            <iframe :title="item.title" :src="withBase('/live/examples/' + item.id + '/')"
-                :style="{height: Math.min(item.height, 670) + 'px'}" allowfullscreen />
+            <iframe
+                :title="item.title"
+                :src="withBase('/live/examples/' + item.id + '/')"
+                :style="{height: Math.min(item.height, 670) + 'px'}"
+                allowfullscreen
+            />
         </div>
     </div>
 </template>

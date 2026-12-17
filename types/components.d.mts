@@ -1,7 +1,9 @@
 import type {bus, Sender} from "./index.mjs";
 import type {ComponentStates, RoleTemplate, TabContext, Target, YoomountConfig} from "./config.mjs";
 
-export interface StateListener<T> {stateChanged(event: {getSource(): T}): void}
+export interface StateListener<T> {
+    stateChanged(event: {getSource(): T}): void;
+}
 export class AbstractModel {
     addStateChangedListener(listener: StateListener<this>): void;
     removeStateChangedListener(listener: StateListener<this>): void;
@@ -143,8 +145,15 @@ export interface Ghost {
     dropzoneElement?: HTMLElement;
 }
 export type DropArguments = [
-    item: Component, source: Container, oldIndex: number, oldRole: string,
-    destination: Container, newIndex: number, newRole: string, context?: object, event?: DragEvent
+    item: Component,
+    source: Container,
+    oldIndex: number,
+    oldRole: string,
+    destination: Container,
+    newIndex: number,
+    newRole: string,
+    context?: object,
+    event?: DragEvent
 ];
 export class DraggableProgram {
     constructor(name: string);

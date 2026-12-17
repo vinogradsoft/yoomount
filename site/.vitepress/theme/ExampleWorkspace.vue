@@ -67,35 +67,73 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
         <section class="ym-workbench">
             <header class="ym-toolbar">
                 <div ref="nav" class="ym-tabs" role="tablist" aria-label="Пример" @keydown="handleKeys">
-                    <button v-for="(name, index) in tabs" :key="name" type="button" role="tab"
-                        :aria-selected="tab === index" :tabindex="tab === index ? 0 : -1"
-                        :aria-controls="'demo-pane-' + index" @click="select(index)">{{ name }}</button>
+                    <button
+                        v-for="(name, index) in tabs"
+                        :key="name"
+                        type="button"
+                        role="tab"
+                        :aria-selected="tab === index"
+                        :tabindex="tab === index ? 0 : -1"
+                        :aria-controls="'demo-pane-' + index"
+                        @click="select(index)"
+                    >
+                        {{ name }}
+                    </button>
                 </div>
                 <div class="ym-controls">
-                    <button v-if="tab === 0" aria-label="Перезапустить пример" title="Перезапустить пример"
-                        @click="revision++" type="button">↻</button>
+                    <button
+                        v-if="tab === 0"
+                        aria-label="Перезапустить пример"
+                        title="Перезапустить пример"
+                        @click="revision++"
+                        type="button"
+                    >
+                        ↻
+                    </button>
                     <a :href="url" target="_blank" rel="noopener">Открыть отдельно ↗</a>
                 </div>
             </header>
             <div v-show="tab === 0" id="demo-pane-0" role="tabpanel" :aria-label="tabs[0]" class="ym-preview">
-                <iframe :key="revision" :src="url" :title="item.title" :style="{height: item.height + 'px'}" allowfullscreen />
+                <iframe
+                    :key="revision"
+                    :src="url"
+                    :title="item.title"
+                    :style="{height: item.height + 'px'}"
+                    allowfullscreen
+                />
             </div>
             <div v-show="tab === 1" id="demo-pane-1" role="tabpanel" :aria-label="tabs[1]">
                 <div class="ym-files">
-                    <button v-for="(name, index) in files" :key="name" type="button"
-                        :aria-pressed="file === index" @click="select(1, index)">{{ name }}</button>
+                    <button
+                        v-for="(name, index) in files"
+                        :key="name"
+                        type="button"
+                        :aria-pressed="file === index"
+                        @click="select(1, index)"
+                    >
+                        {{ name }}
+                    </button>
                     <a :href="source" target="_blank" rel="noopener">GitHub ↗</a>
                 </div>
                 <div class="vp-doc ym-source">
                     <slot :name="'file' + file"></slot>
                 </div>
             </div>
-            <div v-show="tab === 2" id="demo-pane-2" role="tabpanel" :aria-label="tabs[2]" class="vp-doc ym-explanation" @click="openSource">
+            <div
+                v-show="tab === 2"
+                id="demo-pane-2"
+                role="tabpanel"
+                :aria-label="tabs[2]"
+                class="vp-doc ym-explanation"
+                @click="openSource"
+            >
                 <h2>Попробуйте сами</h2>
                 <slot name="explanation"></slot>
                 <h2>Запуск на своём компьютере</h2>
-                <p>В корне проекта выполните <code>npm ci</code> и <code>npm run dev</code>.
-                    Откройте адрес из терминала и выберите «{{ item.title }}».</p>
+                <p>
+                    В корне проекта выполните <code>npm ci</code> и <code>npm run dev</code>. Откройте адрес из
+                    терминала и выберите «{{ item.title }}».
+                </p>
             </div>
         </section>
         <div class="ym-workspace-links">

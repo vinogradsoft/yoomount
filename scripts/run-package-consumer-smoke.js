@@ -1,14 +1,14 @@
 const fs = require("fs");
-const http = require("http");
+const {runBrowserChecks} = require("./browser-smoke.js");
 const os = require("os");
 const path = require("path");
-const {spawn, spawnSync} = require("child_process");
+const {spawnSync} = require("child_process");
 const {gzipSync} = require("node:zlib");
 const webpack = require("webpack");
 
 function parseArgs(argv) {
     let args = {
-        chromePath: process.env.CHROME_BIN || "google-chrome",
+        chromePath: process.env.CHROME_BIN,
         keepTemp: false
     };
 
@@ -17,6 +17,11 @@ function parseArgs(argv) {
         if (value === "--chrome" && typeof argv[i + 1] === "string") {
             args.chromePath = argv[i + 1];
             i += 1;
+            continue;
+        }
+        if (value === "--pack-destination") {
+            if (!argv[i + 1]) throw new Error("Expected a directory after --pack-destination");
+            args.packDestination = path.resolve(argv[++i]);
             continue;
         }
         if (value === "--keep-temp") {
@@ -47,145 +52,6 @@ function run(command, commandArgs, options = {}) {
     return {
         stdout: result.stdout,
         stderr: result.stderr
-    };
-}
-
-function getMimeType(filePath) {
-    let ext = path.extname(filePath).toLowerCase();
-    if (ext === ".html") {
-        return "text/html; charset=utf-8";
-    }
-    if (ext === ".js" || ext === ".mjs") {
-        return "application/javascript; charset=utf-8";
-    }
-    if (ext === ".json") {
-        return "application/json; charset=utf-8";
-    }
-    if (ext === ".css") return "text/css; charset=utf-8";
-    if (ext === ".md") {
-        return "text/markdown; charset=utf-8";
-    }
-    return "application/octet-stream";
-}
-
-function resolveServerPath(rootDir, requestUrl) {
-    let requestPath = decodeURIComponent(new URL(requestUrl, "http://127.0.0.1").pathname);
-    let relativePath = requestPath === "/" ? "/index.html" : requestPath;
-    let filePath = path.normalize(path.join(rootDir, relativePath));
-    if (!filePath.startsWith(rootDir)) {
-        return null;
-    }
-    return filePath;
-}
-
-function createStaticServer(rootDir) {
-    let server = http.createServer(function (req, res) {
-        let filePath = resolveServerPath(rootDir, req.url || "/");
-        if (filePath == null) {
-            res.writeHead(403);
-            res.end("Forbidden");
-            return;
-        }
-
-        fs.readFile(filePath, function (error, data) {
-            if (error) {
-                res.writeHead(404);
-                res.end("Not found");
-                return;
-            }
-
-            res.writeHead(200, {
-                "Content-Type": getMimeType(filePath),
-                "Cache-Control": "no-store"
-            });
-            res.end(data);
-        });
-    });
-
-    return new Promise(function (resolve, reject) {
-        server.on("error", reject);
-        server.listen(0, "127.0.0.1", function () {
-            let address = server.address();
-            resolve({
-                server: server,
-                origin: "http://127.0.0.1:" + address.port
-            });
-        });
-    });
-}
-
-function runChrome(url, chromePath) {
-    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "yoomount-package-chrome-"));
-    let args = [
-        "--headless=new",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--disable-background-networking",
-        "--disable-sync",
-        "--disable-dev-shm-usage",
-        "--hide-scrollbars",
-        "--mute-audio",
-        "--user-data-dir=" + userDataDir,
-        "--virtual-time-budget=60000",
-        "--dump-dom",
-        url
-    ];
-
-    return new Promise(function (resolve, reject) {
-        let child = spawn(chromePath, args, {
-            stdio: ["ignore", "pipe", "pipe"]
-        });
-        let stdout = "";
-        let stderr = "";
-
-        child.stdout.on("data", function (chunk) {
-            stdout += chunk.toString();
-        });
-
-        child.stderr.on("data", function (chunk) {
-            stderr += chunk.toString();
-        });
-
-        child.on("error", function (error) {
-            fs.rmSync(userDataDir, {recursive: true, force: true});
-            reject(error);
-        });
-
-        child.on("close", function (code) {
-            fs.rmSync(userDataDir, {recursive: true, force: true});
-            if (code !== 0) {
-                reject(new Error("Chrome exited with code " + code + "\n" + stderr));
-                return;
-            }
-            resolve({
-                dom: stdout,
-                stderr: stderr
-            });
-        });
-    });
-}
-
-function decodeHtml(value) {
-    return value
-        .replace(/&quot;/g, "\"")
-        .replace(/&#39;/g, "'")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&");
-}
-
-function parseBrowserReport(dom) {
-    let statusMatch = dom.match(/data-package-smoke-status="([^"]+)"/);
-    let reportMatch = dom.match(/<pre id="package-smoke-report">([\s\S]*?)<\/pre>/);
-    if (!reportMatch) {
-        throw new Error("Package smoke report element not found in DOM output");
-    }
-
-    return {
-        status: statusMatch ? statusMatch[1] : "unknown",
-        report: JSON.parse(decodeHtml(reportMatch[1]))
     };
 }
 
@@ -323,7 +189,6 @@ async function main() {
     let packDir = path.join(tempRoot, "pack");
     let consumerDir = path.join(tempRoot, "consumer");
     let npmCacheDir = path.join(tempRoot, "npm-cache");
-    let serverRef = null;
     let env = Object.assign({}, process.env, {
         npm_config_cache: npmCacheDir
     });
@@ -380,15 +245,16 @@ async function main() {
         fs.writeFileSync(path.join(site, "index.html"), createConsumerHtml(installedPackageDir));
         fs.writeFileSync(path.join(site, "ru.html"), createConsumerHtml(installedPackageDir, "README.ru.md"));
         await buildModuleConsumers(consumerDir, site);
-        serverRef = await createStaticServer(site);
-        const checks = {};
-        for (const name of ["index", "ru", "esm", "webpack"]) {
-            const result = await runChrome(serverRef.origin + "/" + name + ".html", args.chromePath);
-            const {status, report} = parseBrowserReport(result.dom);
-            if (status !== "ok" || report.ok !== true) {
-                throw new Error(name + " consumer failed:\n" + JSON.stringify(report, null, 2) + "\n" + result.stderr.slice(-800));
-            }
-            checks[name] = report;
+        const checks = await runBrowserChecks({chromePath: args.chromePath, consumerDir: site}, {
+            index: "/index.html",
+            ru: "/ru.html",
+            esm: "/esm.html",
+            webpack: "/webpack.html"
+        });
+        const gzipBytes = measureBundles(site);
+        if (args.packDestination) {
+            fs.mkdirSync(args.packDestination, {recursive: true});
+            fs.copyFileSync(tarballPath, path.join(args.packDestination, packReport.filename), fs.constants.COPYFILE_EXCL);
         }
 
         process.stdout.write(JSON.stringify({
@@ -396,18 +262,13 @@ async function main() {
             tempRoot: args.keepTemp ? tempRoot : null,
             tarball: path.basename(tarballPath),
             entryCount: installedFiles.length,
-            gzipBytes: measureBundles(site),
+            gzipBytes,
             browser: checks.index,
             russian: checks.ru,
             esm: checks.esm,
             webpack: checks.webpack
         }, null, 2) + "\n");
     } finally {
-        if (serverRef != null) {
-            await new Promise(function (resolve) {
-                serverRef.server.close(resolve);
-            });
-        }
         if (!args.keepTemp) {
             fs.rmSync(tempRoot, {recursive: true, force: true});
         }
