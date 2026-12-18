@@ -213,6 +213,8 @@
   .ym-primary, .ym-secondary { font-size: 14px; padding: 10px 13px }
 }
 @media (max-width: 920px) {
+  .VPNavBar .DocSearch-Button :is(.DocSearch-Button-Placeholder, .DocSearch-Button-Keys) { display: none }
+  .VPNavBar .DocSearch-Button .DocSearch-Search-Icon { margin-right: 0 }
   .ym-intro, .ym-paths { grid-template-columns: minmax(0, 1fr); gap: 34px }
   .ym-intro { padding: 48px 0 }
   .ym-intro h1 { font-size: clamp(44px, 8vw, 64px) }

@@ -32,7 +32,9 @@ test("the home editor remains usable on narrow screens and after a resize", asyn
 });
 
 test("local Cyrillic search finds the surrogate guide and the guide runs a Worker on demand", async ({page}) => {
+    await page.setViewportSize({width: 768, height: 900});
     await page.goto(base);
+    await expect(page.locator(".VPNavBarExtra > button")).toBeInViewport({ratio: 1});
     await page.locator(".VPNavBarSearch button").first().click();
     const search = page.locator(".VPLocalSearchBox");
     await search.locator("input").fill("суррогат");
