@@ -152,6 +152,9 @@
         },
         "monaco-editor": {
             "dompurify": "^3.5.1"
+        },
+        "html-loader": {
+            "parse5": "8.1.1"
         }
     }
 }
